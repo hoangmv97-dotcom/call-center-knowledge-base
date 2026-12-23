@@ -57,6 +57,12 @@ function adminResponse(token=''){
 async function adminRoute(request,env,path){
   if(request.method!=='POST'||!sameOrigin(request))return json({error:'Yêu cầu không hợp lệ.'},403);
   if(path==='logout')return adminResponse();
+  if(path==='salesforce-fields'){
+    // Authorize the local schema change without collecting the browser's Salesforce data.
+    if(request.headers.get('X-Hotline-Admin')!=='1'||!await sessionRole(request,env))
+      return json({error:'Cần quyền Admin hoặc Owner.'},403);
+    return new Response(null,{status:204,headers:noCache});
+  }
   if(!['login','password','editor','disable-editor'].includes(path))return json({},404);
   if(!/^application\/json\b/i.test(request.headers.get('Content-Type')||'')||Number(request.headers.get('Content-Length'))>4096)return json({error:'Dữ liệu không hợp lệ.'},400);
   const client=request.headers.get('CF-Connecting-IP')||request.headers.get('oai-authenticated-user-id')||'anonymous';

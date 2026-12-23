@@ -855,7 +855,7 @@ button:is(.record-action,.qa-action,.management-tool)>svg,
 .sf-grid:has(tbody:empty){border-radius:.95rem .95rem 0 0}
 .sf-blank svg{width:2.2rem;height:2.2rem;color:var(--ac);margin-bottom:.45rem}
 .sf-blank p{font-size:calc(.9 * var(--text-unit));margin:.35rem auto;max-width:37rem}
-.sf-settings .work-body{display:grid;gap:.85rem}
+.sf-settings .work-body{display:grid;grid-template-columns:minmax(0,1fr);gap:.85rem}
 .sf-settings p{margin:0;font-size:calc(.88 * var(--text-unit))}
 .sf-settings details{background:var(--input);padding:.75rem;border:1px solid var(--bd);border-radius:var(--control-radius)}
 .sf-settings summary{cursor:pointer;font-weight:bold}
@@ -864,6 +864,13 @@ button:is(.record-action,.qa-action,.management-tool)>svg,
 .sf-settings .row :is(input,select){flex:1 1 10rem;min-width:0}
 .sf-settings .sf-json{font:normal .8rem/1.45 monospace;resize:vertical;min-height:8rem}
 .sf-settings .sf-new{margin-bottom:.7rem}
+.sf-settings .sf-column-list{margin-block:.65rem;background:var(--card);border:1px solid var(--bd);border-radius:var(--control-radius)}
+.sf-column-row{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.5rem .75rem}
+.sf-column-row+.sf-column-row{border-top:1px solid var(--bd)}
+.sf-column-row>span{font-weight:600;overflow-wrap:anywhere}
+.sf-column-row .admin-actions{margin:0 0 0 auto}
+.sf-settings p,.sf-label{overflow-wrap:anywhere}
+.sf-settings .sf-columns summary{color:var(--ac)}
 .sf-settings .sf-new>:last-child{grid-column:1/-1}
 .sf-settings [role=alert]{color:var(--ac);font-weight:bold}
 @media(max-width:1000px){.sf-fields,.sf-settings .sf-new{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1884,7 +1891,7 @@ function openImportMenu(){
       }
     });
     panel.body.append(h('button',{type:'button',onclick:open},[toolIcon(prefsIcons.salesforce),h('span',{text:'Salesforce'})]),
-      h('p',{class:'mut settings-hint',text:'Salesforce · Nạp hoặc xuất JSON, nhập từng dòng và quản lý danh mục trên trình duyệt này.'}));
+      h('p',{class:'mut settings-hint',text:mayManage?'Salesforce · Quản lý trường, danh mục và dữ liệu trên trình duyệt này.':'Salesforce · Nạp hoặc xuất JSON, nhập từng dòng và quản lý danh mục trên trình duyệt này.'}));
   }
   panel.footer.append(h('button',{type:'button',text:ui('Đóng'),onclick:()=>panel.node.close()}));
 }

@@ -1,24 +1,51 @@
 // Standalone browser data. No Salesforce entries belong in the shared Hotline dataset.
 function salesforceModel(){
-  const fields=['Case Reason','Sub Reason','Sub Reason Detail','Subject','Explaination'];
+  const defaults=['Case Reason','Sub Reason','Sub Reason Detail','Subject','Explaination'];
+  const fields=defaults.slice();
   const fold=value=>norm(value).trim().replace(/\s+/g,' ');
   const key=value=>fold(value).replace(/[^a-z0-9]/g,'');
-  const aliases=fields.map(label=>[key(label)]);
+  const aliases=defaults.map(label=>[key(label)]);
   aliases[4].push('dinhnghiakw','explanation','kw','dinhnghia','keyword','definition','definitionkw','keywords');
+  // Keep the four lookup outputs and search column in stable positions.
+  function validateFields(labels){
+    if(!Array.isArray(labels)||labels.length<defaults.length)throw Error('Thiếu trường tra cứu.');
+    const used=new Set();
+    for(const [i,label] of labels.entries()){
+      const id=typeof label==='string'?key(label):'';
+      if(!id||label.length>100||['proto','prototype','constructor'].includes(id))
+        throw Error('Tên trường cần có chữ hoặc số và không quá 100 ký tự.');
+      if(used.has(id)||aliases.some((names,j)=>i!==j&&names.includes(id)))
+        throw Error('Tên trường đã tồn tại hoặc trùng tên trường tra cứu.');
+      used.add(id);
+    }
+  }
+  function changeField(rows,index,name){
+    if(!Number.isInteger(index)||index<0||index>fields.length)throw Error('Trường không hợp lệ.');
+    const next=fields.slice();
+    if(name===null){
+      if(index<defaults.length||index===fields.length)throw Error('Không thể xóa trường tra cứu cố định.');
+      next.splice(index,1);
+    }else next[index]=name.trim();
+    validateFields(next);
+    if(name===null)for(const row of rows)row.cells.splice(index,1);
+    else if(index===fields.length)for(const row of rows)row.cells.push('');
+    fields.splice(0,fields.length,...next);
+  }
   function parse(text){
     let items;
     try{items=JSON.parse(text.trim())}catch{throw Error('JSON không hợp lệ. Kiểm tra dấu ngoặc và dấu phẩy.')}
     if(!Array.isArray(items))throw Error('Dữ liệu phải là một mảng JSON gồm các dòng tra cứu.');
+    const columns=fields.map((name,i)=>[key(name),...(aliases[i]||[])]);
     return items.map((item,i)=>{
       const fail=msg=>{throw Error('Dòng '+(i+1)+' – '+msg)};
       if(!item||typeof item!=='object'||Array.isArray(item))fail('Cần một đối tượng JSON.');
       const values=new Map(Object.entries(item).map(([k,v])=>[key(k),v]));
-      const cells=aliases.map((names,j)=>{
+      const cells=columns.map((names,j)=>{
         const value=values.get(names.find(k=>values.has(k)))??'';
         if(!['string','number'].includes(typeof value))fail(fields[j]+' phải là chữ hoặc số.');
         return String(value).trim();
       });
-      if(!cells[0]||!cells[4])fail('Cần Case Reason và '+fields[4]+'.');
+      if(!cells[0]||!cells[4])fail('Cần '+fields[0]+' và '+fields[4]+'.');
       return {cells,keyword:fold(cells[4])};
     });
   }
@@ -38,16 +65,36 @@ function salesforceModel(){
     return {matches,suggestions,selected:exact||(matches.length===1?matches[0]:null)};
   }
   const storageKey='vitadairy.salesforce.v1';
+  // A single write keeps labels and values together even when the table is empty.
+  function encode(rows){
+    if(JSON.stringify(fields)===JSON.stringify(defaults))return serialize(rows);
+    return JSON.stringify({version:2,fields,rows:rows.map(row=>row.cells)});
+  }
   function read(){
     let raw=null;
     try{
       raw=localStorage.getItem(storageKey);
-      return {raw,rows:parse(raw??'[]'),readError:''};
+      let rows;
+      if(raw===null||raw.trimStart().startsWith('[')){
+        fields.splice(0,fields.length,...defaults);
+        rows=parse(raw??'[]');
+      }else{
+        const state=JSON.parse(raw);
+        if(state?.version!==2||!Array.isArray(state.rows))throw Error();
+        validateFields(state.fields);
+        rows=state.rows.map(cells=>{
+          if(!Array.isArray(cells)||cells.length!==state.fields.length||
+            !cells.every(x=>typeof x==='string')||!cells[0]||!cells[4])throw Error();
+          return {cells,keyword:fold(cells[4])};
+        });
+        fields.splice(0,fields.length,...state.fields);
+      }
+      return {raw,rows,readError:''};
     }catch{
       return {raw,rows:[],readError:'Không đọc được dữ liệu cục bộ. Kiểm tra quyền lưu trữ hoặc nạp lại JSON trong Setting → Nhập dữ liệu → Salesforce.'};
     }
   }
-  return {fields,parse,serialize,categories,search,storageKey,read};
+  return {fields,parse,serialize,categories,search,storageKey,read,encode,changeField,fixed:defaults.length};
 }
 
 function salesforceField(name,control){
@@ -56,6 +103,7 @@ function salesforceField(name,control){
 
 function mountSalesforce(main){
   const {fields,categories,search,storageKey,read}=salesforceModel();
+  let state=read();
   const searchIcon='<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>';
   const resetButton=recordAction('Làm mới ô tra cứu','<path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/>',()=>reset());
   const outputs=fields.slice(0,4).map(()=>h('textarea',{rows:1,readonly:'',placeholder:'—'}));
@@ -72,7 +120,7 @@ function mountSalesforce(main){
   ]);
   const count=h('div',{class:'cnt',role:'status'});
   const tbody=h('tbody');
-  const grid=h('div',{class:'sf-grid'},[h('table',{'aria-label':'Kết quả Salesforce'},[
+  const grid=h('div',{class:'sf-grid'},[h('table',{'aria-label':'Kết quả Salesforce',style:'min-width:'+Math.max(47,fields.length*10)+'rem'},[
     h('thead',{},[h('tr',{},fields.map(text=>h('th',{scope:'col',text})))]),tbody
   ])]);
   const blank=h('div',{class:'sf-blank'});
@@ -87,7 +135,17 @@ function mountSalesforce(main){
   main.classList.add('sf-mode');
   let rows=[],suggestions=[],active=-1,readError='',pendingFrame;
   function load(){
-    ({rows,readError}=read());
+    const previous=JSON.stringify(fields);
+    const data=state||read();
+    state=null;
+    ({rows,readError}=data);
+    if(previous!==JSON.stringify(fields)){
+      for(const [i,label] of group.querySelectorAll('.sf-label>span:first-child').entries())label.textContent=fields[i];
+      filters.querySelector('label').textContent=fields[4];
+      choices.setAttribute('aria-label','Gợi ý '+fields[4]);
+      grid.querySelector('table').style.minWidth=Math.max(47,fields.length*10)+'rem';
+      grid.querySelector('thead tr').replaceChildren(...fields.map(text=>h('th',{scope:'col',text})));
+    }
     category.replaceChildren(h('option',{value:'',text:'Tất cả danh mục'}),...categories(rows).map(text=>h('option',{text,value:text})));
     reset(false);
   }
@@ -190,8 +248,10 @@ function mountSalesforce(main){
 }
 
 function openSalesforceSettings(onSaved){
-  const {fields,parse,serialize,categories,storageKey,read}=salesforceModel();
+  const {fields,parse,serialize,categories,storageKey,read,encode,changeField,fixed}=salesforceModel();
   const {rows,raw:base,readError}=read();
+  const originalFields=JSON.stringify(fields),originalJSON=serialize(rows);
+  const manage=mayManage&&(!hostedEdition||adminEnabled());
   const button=(text,onclick)=>h('button',{type:'button',text,onclick});
   const m=modal('Nhập dữ liệu Salesforce','sf-settings');
   const editor=h('textarea',{class:'sf-json',rows:8,spellcheck:'false','aria-label':'Dữ liệu JSON'});
@@ -201,6 +261,56 @@ function openSalesforceSettings(onSaved){
   const rename=h('input',{placeholder:'Tên danh mục mới','aria-label':'Tên danh mục mới'});
   const list=h('datalist',{id:'sf-cases'});
   const inputs=fields.map((name,i)=>h('input',i===0?{list:list.id}:{}));
+  const form=h('div',{class:'sf-new'}),help=h('p'),caseHelp=h('p');
+  const fieldPanel=manage?h('details',{class:'sf-columns'}):null;
+  function renderFields(){
+    help.textContent='Chọn tệp hoặc dán một mảng JSON. Mỗi dòng là một đối tượng có các trường '+fields.join(', ')+'.';
+    caseHelp.textContent='Nhập '+fields[0]+' mới khi thêm dòng để tạo danh mục. Mỗi thay đổi áp dụng cho tất cả dòng thuộc danh mục.';
+    select.setAttribute('aria-label','Chọn '+fields[0]);
+    form.replaceChildren(...fields.map((name,i)=>salesforceField(name+([0,4].includes(i)?' *':''),inputs[i])));
+    if(!fieldPanel)return;
+    const list=h('div',{class:'sf-column-list'});
+    for(const [index,name] of fields.entries()){
+      const edit=actionButton('Chỉnh sửa','edit',()=>editField(index),'edit');
+      edit.setAttribute('aria-label','Chỉnh sửa trường '+name);
+      const remove=index>=fixed?actionButton('Xóa','remove',()=>removeField(index),'remove'):null;
+      remove?.setAttribute('aria-label','Xóa trường '+name);
+      list.append(h('div',{class:'sf-column-row'},[
+        h('span',{text:name}),index<fixed?h('small',{class:'mut',text:'Cố định'}):null,
+        h('div',{class:'admin-actions'},[edit,remove])
+      ]));
+    }
+    fieldPanel.replaceChildren(h('summary',{text:'Quản lý trường Salesforce'}),
+      h('p',{text:'Có thể đổi tên 5 trường cố định. Trường thêm mới sẽ hiển thị ở cuối bảng và trong mục Nhập từng dòng.'}),
+      list,h('div',{class:'admin-actions'},[actionButton('Thêm trường','add',()=>editField(fields.length),'add')]),
+      h('p',{text:'Bấm Lưu dữ liệu để lưu các thay đổi trên trình duyệt này.'}));
+  }
+  function editField(index){
+    const draft=check();
+    if(!manage||!draft)return;
+    const adding=index===fields.length;
+    const dialog=modal(adding?'Thêm trường Salesforce':'Chỉnh sửa trường Salesforce');
+    const input=h('input',{type:'text',maxlength:100,value:fields[index]||'',required:'','aria-label':'Tên trường'});
+    const warning=h('p',{role:'alert',class:'panel-error'});
+    const submit=button('Áp dụng',()=>{
+      try{changeField(draft,index,input.value)}catch(e){warning.textContent=e.message;input.focus();return}
+      if(adding)inputs.push(h('input'));
+      dialog.node.close();renderFields();update(draft);
+      fieldPanel.querySelectorAll('button.edit')[index]?.focus();
+    });
+    submit.className='p';
+    input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit.click()}};
+    dialog.body.append(salesforceField('Tên trường',input),warning);
+    dialog.footer.append(button('Hủy',()=>dialog.node.close()),submit);
+    input.focus();input.select();
+  }
+  function removeField(index){
+    const draft=check();
+    if(!manage||!draft||index<fixed)return;
+    const count=draft.filter(row=>row.cells[index]).length;
+    if(!confirm('Xóa trường “'+fields[index]+'” và '+count+' giá trị khỏi bản nháp? Các dòng khác vẫn được giữ lại.'))return;
+    changeField(draft,index,null);inputs.splice(index,1);renderFields();update(draft);
+  }
   const save=button('Lưu dữ liệu',saveDraft);
   save.className='p';
   function check(){
@@ -222,7 +332,7 @@ function openSalesforceSettings(onSaved){
   function add(){
     const draft=check();if(!draft)return;
     const cells=inputs.map(input=>input.value.trim());
-    if(!cells[0]||!cells[4]){error.textContent='Nhập Case Reason và '+fields[4]+' để thêm dòng.';return}
+    if(!cells[0]||!cells[4]){error.textContent='Nhập '+fields[0]+' và '+fields[4]+' để thêm dòng.';return}
     draft.push({cells});update(draft);
     inputs.forEach(input=>input.value='');
     editor.scrollTop=editor.scrollHeight;
@@ -243,9 +353,20 @@ function openSalesforceSettings(onSaved){
     }
     rename.value='';
   }
-  function saveDraft(){
+  async function saveDraft(){
     const draft=check();if(!draft)return;
-    const text=serialize(draft);
+    const text=encode(draft);
+    const schemaChanged=originalFields!==JSON.stringify(fields);
+    if(schemaChanged&&hostedEdition){
+      if(!manage||!adminEnabled()){error.textContent='Cần quyền Admin hoặc Owner.';return}
+      m.node.inert=true;
+      try{
+        const response=await appFetch('/api/admin/salesforce-fields',{method:'POST'});
+        if(!m.node.open)return;
+        if(response.status!==204)throw Error();
+      }catch{error.textContent='Không xác nhận được quyền Admin hoặc Owner. Kiểm tra phiên đăng nhập rồi thử lại.';return}
+      finally{m.node.inert=false}
+    }
     try{
       if(localStorage.getItem(storageKey)!==base){
         error.textContent='Dữ liệu đã thay đổi ở cửa sổ khác. Xuất bản nháp rồi mở lại mục Nhập dữ liệu.';return;
@@ -261,24 +382,26 @@ function openSalesforceSettings(onSaved){
     try{
       const text=await selected.text();
       const imported=parse(text);
-      if(editor.value!==serialize(rows)&&!confirm('Thay bản nháp hiện tại bằng dữ liệu từ tệp?'))return;
+      if(editor.value!==originalJSON&&!confirm('Thay bản nháp hiện tại bằng dữ liệu từ tệp?'))return;
       update(imported);
     }catch(e){error.textContent='Không nạp được tệp. '+e.message}
   };
   editor.oninput=check;
+  renderFields();
   m.body.append(
-    h('p',{text:'Chọn tệp hoặc dán một mảng JSON. Mỗi dòng là một đối tượng có các trường '+fields.join(', ')+'.'}),
+    help,
     h('div',{class:'row'},[file,button('Xuất JSON',()=>{
       const draft=check();if(draft)downloadFile('salesforce.json',serialize(draft),'application/json');
     })]),
-    h('details',{},[h('summary',{text:'Nhập từng dòng'}),h('div',{class:'sf-new'},fields.map((field,i)=>salesforceField(field+([0,4].includes(i)?' *':''),inputs[i]))),
+    ...(fieldPanel?[fieldPanel]:[]),
+    h('details',{},[h('summary',{text:'Nhập từng dòng'}),form,
       list,button('Thêm vào bản nháp',add)]),
-    h('details',{},[h('summary',{text:'Quản lý danh mục'}),h('p',{text:'Nhập Case Reason mới khi thêm dòng để tạo danh mục. Mỗi thay đổi áp dụng cho tất cả dòng thuộc danh mục.'}),
+    h('details',{},[h('summary',{text:'Quản lý danh mục'}),caseHelp,
       h('div',{class:'row'},[select,rename,button('Đổi tên',()=>changeCategory(false)),button('Xóa danh mục',()=>changeCategory(true))])]),
     h('div',{class:'row'},[h('strong',{text:'Bản nháp JSON'}),info]),editor,error,
     h('p',{text:'Nạp tệp sẽ thay nội dung bản nháp. Chỉ khi bấm Lưu dữ liệu, bảng trên trình duyệt này mới được thay thế.'})
   );
   m.footer.append(button('Hủy',()=>m.node.close()),save);
-  update(rows);
-  if(readError)error.textContent=readError;
+  if(readError){error.textContent=readError;save.disabled=true}
+  else update(rows);
 }

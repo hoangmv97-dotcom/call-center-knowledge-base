@@ -46,6 +46,12 @@ for(const [cookie,role] of [[leader,'leader'],[editor,'editor']]){
  assert.match(page,/ui\('Phân quyền'\),actionIcons.lock,openPermissions/);
  assert.ok(page.includes('data-role="'+role+'" data-edition="site"'));
 }
+await auth('salesforce-fields',null,null,403);
+await call('/api/admin/salesforce-fields','POST',null,null,403,{'X-Hotline-Admin':'1'});
+for(const cookie of [leader,editor]){
+ await auth('salesforce-fields',null,cookie,204);
+ await call('/api/admin/salesforce-fields','POST',null,cookie,403,{'X-Hotline-Admin':'0'});
+}
 const leave='/api/shrinkage';
 const form={id:crypto.randomUUID(),teamId:'call-center',team:'Team Call Center',agent:'Agent A',type:'leave',note:'Test',dateOnly:true,start:'2026-12-24T00:00',end:'2026-12-24T23:59',status:'pending'};
 for(const status of ['approved','rejected'])await call(leave,'POST',{...form,status},editor,403);
@@ -97,11 +103,13 @@ await call(leave,'GET',null,editor,401);
 const replacement=await login('editor',next);
 await auth('disable-editor',{password:leaderPass},leader);
 await call(leave,'GET',null,replacement,401);
+await auth('salesforce-fields',null,replacement,403);
 await auth('login',{role:'editor',password:next},null,403);
 await call(leave,'GET',null,leader);
 const newOwnerPass=crypto.randomUUID();
 await auth('password',{password:leaderPass,next:newOwnerPass},leader);
 await call(leave,'GET',null,leader,401);
+await auth('salesforce-fields',null,leader,403);
 await auth('login',{role:'leader',password:leaderPass},null,403);
 const renewedOwner=await login('leader',newOwnerPass);
 await call(leave,'GET',null,renewedOwner);
