@@ -175,10 +175,15 @@ function mountSalesforce(main){
     h('header',{class:'module-header'},[h('div',{class:'mh workspace-header'},[
       h('h2',{id:'sf-title',text:'Tra Cứu Salesforce'}),
       h('p',{text:'Nhập từ khóa hoặc chọn một dòng để điền 4 trường bên dưới.'})
-    ])]),
-    h('div',{class:'module-body'},[tools,h('div',{class:'sf-panel'},[group,filters]),count,grid,blank])
+    ]),tools,h('div',{class:'sf-panel'},[group,filters]),count]),
+    h('div',{class:'module-body'},[grid,blank])
   ]);
   main.append(view);
+  const pinned=view.firstElementChild;
+  const measure=typeof ResizeObserver==='function'?new ResizeObserver(()=>{
+    pinned.style.setProperty('--sf-height',pinned.offsetHeight+'px');
+  }):null;
+  measure?.observe(pinned,{box:'border-box'});
   main.classList.add('sf-mode');
   let rows=[],raw,suggestions=[],active=-1,readError='',pendingFrame;
   function load(){
@@ -475,6 +480,7 @@ function mountSalesforce(main){
     get manageRecords(){return manage&&!readError?manageRecords:null;},
     focus:options=>combo.focus(options),
     dispose(){
+      measure?.disconnect();
       window.removeEventListener('storage',sync);
       cancelAnimationFrame(pendingFrame);
       main.classList.remove('sf-mode');view.remove();

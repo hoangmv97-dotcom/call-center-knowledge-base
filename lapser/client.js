@@ -93,13 +93,14 @@ projectSurvey=(()=>{
       const body=h('div',{class:'work-body',style:'overscroll-behavior:auto'}),footer=h('div',{class:'work-actions'});
       const back=button(previous?'Quay lại':'Quay lại '+DATA.tabs[project.tab].l,close);
       back.prepend(toolIcon('<path d="M19 12H5m7-7-7 7 7 7"/>'));
+      const controls=h('div',{class:'survey-controls'});
       const node=h('section',{'aria-label':title},[
-        h('div',{class:'module-header'},[h('div',{class:'mh workspace-header'},[heading])]),
+        h('div',{class:'module-header'},[h('div',{class:'mh workspace-header'},[heading]),tools(back),controls]),
         h('div',{class:'module-body'},[
-          h('div',{class:'card'},[tools(back),body,footer])
+          h('div',{class:'card'},[body,footer])
         ])
       ]);
-      const page={node,body,footer,close};
+      const page={node,body,footer,close,controls};
       pages.push(page);main.append(node);
       resetModuleScroll();heading.focus({preventScroll:true});
       return page;
@@ -289,13 +290,13 @@ projectSurvey=(()=>{
         if(api.saveState())showToast('Đang dùng '+activeSet().name+'.');
         redraw();
       };
-      m.body.append(h('div',{class:'r2'},[labeled('Bộ câu hỏi',sets),
+      m.controls.append(h('div',{class:'r2'},[labeled('Bộ câu hỏi',sets),
         tools(count,actionButton('Tạo bộ câu hỏi','add',()=>configure('questions',true),'p'),
           actionButton('Chỉnh sửa bộ câu hỏi','edit',()=>configure('questions')))]),
         h('hr',{style:'border:0;border-top:1px solid var(--bd)'}),tools(actionButton('Tải mẫu CSV','export',template),actionButton('Import CSV / Dán Data','import',importDialog),assign,clear,
         actionButton('Xuất CSV','export',()=>exportFilteredCSV(visible))),
-        h('div',{class:'check-grid'},[labeled('Khách hàng',query),labeled('Batch',batch),labeled('Agent',agent),labeled('Kết quả',result)]),
-        summary,grid,tools(prev,page,next),message,
+        h('div',{class:'check-grid'},[labeled('Khách hàng',query),labeled('Batch',batch),labeled('Agent',agent),labeled('Kết quả',result)]));
+      m.body.append(summary,grid,tools(prev,page,next),message,
         text('small','Dữ liệu lưu trên trình duyệt này. Khi chưa chọn dòng, Assign nhanh chỉ chia khách chưa gán và chưa hoàn thành trong bộ lọc.','mut'));
       m.footer.append(actionButton('Quản lý trường','fields',()=>configure('fields')),actionButton('Lịch sử phân công','refresh',history));
       function replaceChoices(node,items){

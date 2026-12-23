@@ -1,10 +1,11 @@
+<div class="ticket-pinned">
 <div class="actions"><small id="storage" class="note" role="status">Đang tải Ticket…</small>
 <button class="btn" data-act="legacy" id="legacy" hidden>Ticket trên máy</button>
 <button type="button" class="icon-tool" data-act="templates" disabled id="templates" title="Mẫu email" aria-label="Mẫu email"><i data-icon="mail"></i></button>
 <button type="button" class="icon-tool" data-act="blank" disabled id="compose" title="Tạo Ticket" aria-label="Tạo Ticket"><i data-icon="plus"></i></button></div>
 <div id="feedback" role="status"></div>
 <section id="stats" aria-label="Lọc theo trạng thái"></section>
-<section class="board">
+<div class="board board-tools">
   <div class="toolbar">
     <h2 id="heading"></h2>
     <label class="search"><i data-icon="search"></i><input id="q" type="search" aria-label="Tìm Ticket" placeholder="Tìm mã, email, tiêu đề…"></label>
@@ -13,6 +14,9 @@
     <button type="button" class="icon-tool" data-act="export" title="Xuất danh sách CSV" aria-label="Xuất danh sách CSV"><i data-icon="download"></i></button>
   </div>
   <div id="chips"></div>
+</div>
+</div>
+<section class="board board-data">
   <div class="scroll"><table><thead><tr><th><span class="sr">Gắn cờ</span></th><th>Ticket</th><th>Bộ phận tiếp nhận</th><th>Agent</th><th>Ưu tiên</th><th>Trạng thái</th><th><button id="sort" data-act="sort" title="Sắp xếp theo lần cập nhật cuối"></button></th></tr></thead><tbody id="rows"></tbody></table></div>
   <footer id="pagination"></footer>
 </section>
