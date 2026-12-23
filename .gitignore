@@ -1,5 +1,9 @@
 # Dependencies and build outputs
 node_modules/
+venv/
+.venv/
+__pycache__/
+*.py[cod]
 .next/
 .nuxt/
 .output/
@@ -13,6 +17,7 @@ coverage/
 
 # Environment files, local credentials and platform state
 .env*
+!.env.example
 .dev.vars*
 .vercel/
 .wrangler/

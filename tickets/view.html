@@ -1,0 +1,23 @@
+<div class="actions"><small id="storage" class="note" role="status">Đang tải Ticket…</small>
+<button class="btn" data-act="legacy" id="legacy" hidden>Ticket trên máy</button>
+<button class="btn" data-act="refresh" title="Cập nhật danh sách"><i data-icon="refresh"></i>Làm mới</button>
+<button class="btn" data-act="ticketSettings" id="manageTicketFields" hidden><i data-icon="edit"></i>Quản lý trường Ticket</button>
+<button class="btn" data-act="templates" disabled id="templates"><i data-icon="mail"></i>Mẫu email</button>
+<button class="primary" data-act="blank" disabled id="compose"><i data-icon="plus"></i>Tạo Ticket</button></div>
+<div id="feedback" role="status"></div>
+<section id="stats" aria-label="Lọc theo trạng thái"></section>
+<section class="board">
+  <div class="toolbar">
+    <h2 id="heading"></h2>
+    <label class="search"><i data-icon="search"></i><input id="q" type="search" aria-label="Tìm Ticket" placeholder="Tìm mã, email, tiêu đề…"></label>
+    <button class="btn" data-act="filter" id="filter"></button>
+    <button class="btn" data-act="export" title="Xuất danh sách CSV" aria-label="Xuất danh sách CSV"><i data-icon="download"></i></button>
+  </div>
+  <div id="chips"></div>
+  <div class="scroll"><table><thead><tr><th><span class="sr">Gắn cờ</span></th><th>Ticket</th><th>Bộ phận tiếp nhận</th><th>Agent</th><th>Ưu tiên</th><th>Trạng thái</th><th><button id="sort" data-act="sort" title="Sắp xếp theo lần cập nhật cuối"></button></th></tr></thead><tbody id="rows"></tbody></table></div>
+  <footer id="pagination"></footer>
+</section>
+
+<dialog id="layer" aria-labelledby="layerTitle"></dialog>
+
+<dialog id="fieldManager" aria-labelledby="managerTitle"></dialog>
