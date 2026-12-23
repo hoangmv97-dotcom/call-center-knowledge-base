@@ -1,0 +1,44 @@
+# Dependencies and build outputs
+node_modules/
+.next/
+.nuxt/
+.output/
+dist/
+build/
+out/
+coverage/
+.turbo/
+.cache/
+*.tsbuildinfo
+
+# Environment files, local credentials and platform state
+.env*
+.dev.vars*
+.vercel/
+.wrangler/
+.openai/
+.secrets/
+secrets/
+*credentials*.json
+*service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+.npmrc
+.netrc
+
+# Local databases, exports and development files
+*.sqlite*
+*.db
+*.db-*
+*.dump
+*.log
+*.csv
+*.xlsx
+*.bak
+*.bundle
+*.zip
+.DS_Store
+Thumbs.db
