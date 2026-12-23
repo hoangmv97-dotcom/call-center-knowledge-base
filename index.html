@@ -857,6 +857,12 @@ button:is(.record-action,.qa-action,.management-tool)>svg,
 .sf-settings .work-body{display:grid;grid-template-columns:minmax(0,1fr);gap:.85rem;align-content:start}
 .sf-settings p{margin:0;font-size:calc(.88 * var(--text-unit))}
 .sf-settings .sf-new{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sf-manager-tools{display:flex;flex-wrap:wrap;align-items:end;gap:.6rem}
+.sf-manager-tools>.sf-label{flex:1 1 13rem;min-width:0}
+.sf-manager-tools select,.sf-settings .sf-label :is(input,select,textarea){width:100%;min-width:0}
+.sf-manager-item{flex:1 1 16rem;min-width:0;overflow-wrap:anywhere;display:grid;gap:.25rem}
+.sf-manager-item small{color:var(--mut)}
+.sf-settings .sf-column-list:empty{display:none}
 .sf-settings .sf-new>:nth-child(5){grid-column:1/-1}
 .sf-settings .sf-new textarea{resize:vertical}
 .sf-settings .panel-error:empty{display:none}
@@ -1342,9 +1348,9 @@ const dictionary=/* UI_DICTIONARY */{
   "Đăng nhập": "Sign in",
   "Mật khẩu": "Password",
   "Đang dùng": "Active",
-  "Thêm và chỉnh sửa dữ liệu.": "Add and edit data.",
+  "Quản lý danh mục, trường và bản ghi.": "Manage categories, fields and records.",
   "Phê duyệt và quản lý phân quyền.": "Approve requests and manage permissions.",
-  "Đăng nhập Admin để thêm và chỉnh sửa dữ liệu.": "Sign in as Admin to add and edit data.",
+  "Đăng nhập Admin để quản lý danh mục, trường và bản ghi.": "Sign in as Admin to manage categories, fields and records.",
   "Đăng nhập Owner để phê duyệt và quản lý phân quyền.": "Sign in as Owner to approve requests and manage permissions.",
   "Chọn mật khẩu Admin hoặc Owner cần đổi.": "Choose the Admin or Owner password to change.",
   "Đặt hoặc đổi mật khẩu đăng nhập Admin.": "Set or change the Admin password.",
@@ -1885,7 +1891,7 @@ function openPermissions(){
   const admin=mayManage&&!isLeader;
   const shield='<path d="M12 3 4 6v5c0 5 4 8 8 10 4-2 8-5 8-10V6zM8 12l3 3 5-6"/>';
   panel.body.append(
-    entry('Quyền Admin',admin?'Thêm và chỉnh sửa dữ liệu.':'Đăng nhập Admin để thêm và chỉnh sửa dữ liệu.',
+    entry('Quyền Admin',admin?'Quản lý danh mục, trường và bản ghi.':'Đăng nhập Admin để quản lý danh mục, trường và bản ghi.',
       actionIcons.edit,admin?null:()=>adminDialog('editor'),admin),
     entry('Quyền Owner',owner?'Phê duyệt và quản lý phân quyền.':'Đăng nhập Owner để phê duyệt và quản lý phân quyền.',
       shield,owner?null:()=>adminDialog('leader'),owner)
@@ -1971,9 +1977,10 @@ function actionButton(label,icon,onclick,kind=''){
   return h('button',{type:'button',class:kind,onclick},[toolIcon(actionIcons[icon]),h('span',{text:ui(label)})]);
 }
 function adminActions(items){
-  if(!mayManage)return null;
-  if(!isLeader)items=items.filter(([,icon])=>icon==='add'||icon==='edit');
-  if(!items.length)return null;
+  return workspaceActions(isLeader?items:items.filter(([,icon])=>icon==='add'||icon==='edit'));
+}
+function workspaceActions(items){
+  if(!mayManage||!items.length)return null;
   return h('div',{class:'admin-actions'},items.map(([label,icon,onclick])=>actionButton(label,icon,onclick,icon)));
 }
 function appFetch(url,options={}){
@@ -3226,7 +3233,7 @@ function recordPanel(original,edit=false,session=null){
         const usesSchema=!!spec.meta&&!spec.meta.system;
         const control=usesSchema?typedInput(spec.meta,value):spec.key==='tab'&&!spec.extra?scopeSelect(false,workspaceTabs(source()),draft.tab):typed||spec.multi||valueText(value).includes('\n')?h('textarea',{rows:spec.key==='desc'?7:3}):h('input',{type:'text'});
         if(!usesSchema)control.value=valueText(value)||(spec.key==='tab'?'nv':'');
-        if((session||!isLeader)&&spec.key==='id'&&!spec.extra)control.readOnly=true;
+        if((session||!mayManage)&&spec.key==='id'&&!spec.extra)control.readOnly=true;
         control.dataset.field=spec.key;inputs.set(spec.token,{control,spec,typed,usesSchema,initial:JSON.stringify(readTyped(control))});
         const label=labeled(spec.label,control);decorateField(label.firstElementChild,iconFieldKey('module:'+draft.tab,spec.key));row.append(label);
         if(spec.key==='cat'&&!spec.extra&&control.tagName==='INPUT'){
@@ -3256,8 +3263,8 @@ function recordPanel(original,edit=false,session=null){
           };
           row.append(labeled(ui('Thay tệp ảnh'),file));
         }
-        if(spec.key==='tab'){control.disabled=!isLeader;control.onchange=()=>attempt(draw);}
-        if(isLeader&&!spec.meta?.required&&(spec.extra||!['id','tab','title'].includes(spec.key)))row.append(h('button',{type:'button',class:'mini',text:ui('Gỡ trường'),'aria-label':ui('Gỡ trường ')+spec.label,onclick:()=>attempt(()=>{
+        if(spec.key==='tab'){control.disabled=!mayManage;control.onchange=()=>attempt(draw);}
+        if(mayManage&&!spec.meta?.required&&(spec.extra||!['id','tab','title'].includes(spec.key)))row.append(h('button',{type:'button',class:'mini',text:ui('Gỡ trường'),'aria-label':ui('Gỡ trường ')+spec.label,onclick:()=>attempt(()=>{
           delete (spec.extra?draft.extra||{}:draft)[spec.key];
           removed.add(spec.token);draw();
         })}));
@@ -3289,7 +3296,7 @@ function recordPanel(original,edit=false,session=null){
       return;
     }
     const addName=h('input',{type:'text',placeholder:ui('Tên trường mới'),'aria-label':ui('Tên trường mới')});
-    if(isLeader)body.append(h('div',{class:'row panel-new'},[addName,h('button',{text:ui('Thêm trường'),onclick:()=>attempt(()=>{
+    if(mayManage)body.append(h('div',{class:'row panel-new'},[addName,h('button',{text:ui('Thêm trường'),onclick:()=>attempt(()=>{
       const label=addName.value.trim();if(!label)throw new Error(ui('Nhập tên trường mới.'));
       const existing=(schemas[draft.tab]||[]).find(f=>norm(f.label)===norm(label));
       if(specs().some(f=>norm(f.label)===norm(label)))throw new Error(ui('Tên trường đã tồn tại.'));
@@ -3322,13 +3329,13 @@ function recordPanel(original,edit=false,session=null){
         const data=source(),moved=original&&draft.tab!==original.tab;
         const items=original&&!moved?data.items.map(it=>it.id===original.id?draft:it):
           (session||moved)?[...data.items.filter(it=>it.id!==original?.id),draft]:[draft,...data.items];
-        const next=validateDataset(isLeader?{...data,items,fields:schemas}:{...data,items});
+        const next=validateDataset(mayManage?{...data,items,fields:schemas}:{...data,items});
         if(session){session.apply(next,draft.tab);panel.close();return;}
         DATA=next;
         if(await save()){original=DATA.items.find(it=>it.id===draft.id);edit=false;start();draw();}
       }catch(e){issues.textContent=e.message;}
     }}),h('button',{text:ui('Hủy (Cancel)'),onclick:goBack}));
-    if(original&&isLeader)actions.append(h('button',{text:ui('Xóa bản ghi'),onclick:removeRecord}));
+    if(original&&mayManage)actions.append(h('button',{text:ui('Xóa bản ghi'),onclick:removeRecord}));
   }
   function goBack(){
     if(!edit||session||!original){panel.close();return;}
@@ -3483,7 +3490,7 @@ function categoryManager(){
       children.append(h('div',{class:'hier-row'},[h('strong',{text:label}),h('div',{class:'hier-actions'},[
         button(ui('Đổi tên mục con'),ui('Đổi tên mục con')+' · '+label,()=>editModuleCategory(selected,draft,mark,key)),
         button(ui('Xóa Mục Con'),ui('Xóa Mục Con')+' · '+label,()=>deleteModuleCategory(selected,draft,mark,key)),
-        importButton
+        supportsManagement?importButton:null
       ])]));
     }
     children.append(query,records);
@@ -4306,7 +4313,7 @@ function drawList(){
       ?h('span',{class:'badge',text:categoryLabel(it.tab,it.cat)}):null;
     const card=h('article',{class:'card record-summary'},[
       h('h3',{},[title]),category,
-      canEdit?adminActions([['Chỉnh sửa','edit',()=>recordPanel(it,true)],['Xóa','remove',async()=>{
+      canEdit?workspaceActions([['Chỉnh sửa','edit',()=>recordPanel(it,true)],['Xóa','remove',async()=>{
         if(!saving&&confirm(ui('Xóa bản ghi “')+it.title+'”?')){
           DATA.items=DATA.items.filter(row=>row.id!==it.id);await save();
         }
@@ -5449,10 +5456,6 @@ function drawDataStatus(){
   status.replaceChildren();
   if(salesforceView)return;
   if(canEdit&&mayManage&&managerAvailable){
-    if(!isLeader){
-      if(tab)status.append(adminActions([['Thêm bản ghi','add',()=>recordPanel(null,true)]]));
-      return;
-    }
     const actions=[['Quản lý danh mục và bản ghi','fields',categoryManager]];
     if(tab)actions.unshift(['Thêm bản ghi','add',()=>recordPanel(null,true)],['Thêm trường','add',()=>openFieldSettings(true)],['Chỉnh sửa trường','edit',()=>openFieldSettings(false)],['Xóa trường','remove',()=>openFieldSettings(false,true)]);
     else actions.unshift(['Thêm danh mục','add',()=>editParent(DATA,null,async(change,key)=>{
@@ -5460,7 +5463,7 @@ function drawDataStatus(){
       if(!await save())return false;
       selectTab(key);
     })]);
-    status.append(adminActions(actions));
+    status.append(workspaceActions(actions));
   }
   if(!managerAvailable&&(hostedFiles||supportsManagement))status.append(editAccessControls());
 }

@@ -199,9 +199,9 @@ async function documentRoute(request,bucket,root,prefix,backup,leader){
   try{data=validateDataset(await request.json());}catch(error){return json({error:error.message},400);}
   if(!leader){
     const prior=validateDataset(pointers?await (await bucket.get(root+revision)).json():await initialData(bucket,prefix));
-    const {items:before,...config}=prior,{items:after,...next}=data;
-    const byId=new Map(after.map(item=>[item.id,item]));
-    if(before.some(item=>byId.get(item.id)?.tab!==item.tab)||JSON.stringify(config)!==JSON.stringify(next))return leaderOnly();
+    // Admin can maintain knowledge-base content, but site settings stay Owner-only.
+    const settings=({items,fields,tabs,parentOrder,...rest})=>JSON.stringify(rest);
+    if(settings(prior)!==settings(data))return leaderOnly();
   }
   let previous=revision;
   if(!pointers){
