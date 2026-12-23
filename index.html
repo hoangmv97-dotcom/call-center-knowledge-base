@@ -1457,10 +1457,8 @@ const dictionary=/* UI_DICTIONARY */{
   "Tên trường đã tồn tại.": "A field with this name already exists.",
   "Đính kèm thêm tệp": "Attach more files",
   "Gỡ tệp": "Remove file",
-  "Lưu (Save)": "Save",
   "ID và tiêu đề là bắt buộc.": "ID and title are required.",
   "ID đã được sử dụng.": "ID is already used.",
-  "Hủy (Cancel)": "Cancel",
   "Xóa bản ghi": "Delete record",
   "Xóa bản ghi “": "Delete record “",
   "Lưu danh mục": "Save categories",
@@ -1683,7 +1681,7 @@ const dictionary=/* UI_DICTIONARY */{
   "Tra cứu": "Search",
   "Chọn mục bên trái, nhập từ khóa hoặc lọc danh mục. Bấm tiêu đề kết quả để xem toàn bộ trường và tệp đính kèm.": "Choose a module, enter keywords or filter by category. Open a result title to see every field and attachment.",
   "Quản trị và chỉnh sửa": "Administration and editing",
-  "Mở Setting → Dữ liệu → Quản trị dữ liệu. Chọn Quản lý danh mục và bản ghi hoặc Quản lý trường. Bạn cũng có thể chọn Thêm bản ghi ngay trong hộp thoại. Bạn có thể sửa ID, đổi mục, nhập nhiều dòng, thêm hoặc gỡ trường và tệp. Bấm Lưu (Save) để áp dụng hoặc Hủy (Cancel) để bỏ thay đổi.": "Open Setting → Data → Data management. Choose Manage categories and records or Manage fields. You can also select Add record from the dialog. Edit fields, assign a parent, enter multiline text or add files. Save to apply or Cancel to discard.",
+  "Mở Setting → Dữ liệu → Quản trị dữ liệu. Chọn Quản lý danh mục và bản ghi hoặc Quản lý trường. Bạn cũng có thể chọn Thêm bản ghi ngay trong hộp thoại. Bạn có thể sửa ID, đổi mục, nhập nhiều dòng, thêm hoặc gỡ trường và tệp. Bấm Lưu để áp dụng hoặc Hủy để bỏ thay đổi.": "Open Setting → Data → Data management. Choose Manage categories and records or Manage fields. You can also select Add record from the dialog. Edit fields, assign a parent, enter multiline text or add files. Save to apply or Cancel to discard.",
   "Nhập từ tệp": "Import files",
   "Trong Nhập hàng loạt, chọn mục đích và file .xlsx, .xls, .csv hoặc .json. Chọn sheet, kiểm tra dòng tiêu đề, ghép cột với trường. JSON có thể là mảng bản ghi hoặc đối tượng có items.": "Open Import Data, choose the destination module and a file. Select the sheet, check the header and map columns. JSON accepts record arrays or objects containing items.",
   "Xử lý trùng": "Duplicate handling",
@@ -3202,7 +3200,7 @@ function recordPanel(original,edit=false,session=null){
     for(const f of draft.attachments||[])body.append(h('div',{class:'row'},[h('span',{text:f.name}),h('button',{class:'mini',text:ui('Gỡ tệp'),onclick:()=>attempt(()=>{
       draft.attachments=draft.attachments.filter(other=>other!==f);draw();
     })})]));
-    actions.append(h('button',{class:'p',text:ui('Lưu (Save)'),onclick:async()=>{
+    actions.append(h('button',{class:'p',text:ui('Lưu'),onclick:async()=>{
       if(saving||panel.inert)return;
       try{
         issues.textContent='';
@@ -3232,7 +3230,7 @@ function recordPanel(original,edit=false,session=null){
         }else issues.textContent='Chưa lưu được bản ghi. Nội dung bạn nhập vẫn được giữ trong cửa sổ này.';
       }catch(e){issues.textContent=e.message;}
       finally{panel.inert=false;}
-    }}),h('button',{text:ui('Hủy (Cancel)'),onclick:goBack}));
+    }}),h('button',{text:ui('Hủy'),onclick:goBack}));
     if(original&&mayManage)actions.append(h('button',{text:ui('Xóa bản ghi'),onclick:removeRecord}));
   }
   function goBack(){
@@ -3313,7 +3311,7 @@ function categoryManager(){
   const query=h('input',{type:'search','aria-label':ui('Lọc theo tiêu đề hoặc giá trị trường'),placeholder:ui('Lọc theo tiêu đề hoặc giá trị trường')});
   const records=h('div');
   const button=(text,title,fn,cls='')=>h('button',{type:'button',text,title,'aria-label':title,onclick:fn,class:cls});
-  const saveButton=button(ui('Lưu danh mục'),'Save',async()=>{
+  const saveButton=button(ui('Lưu danh mục'),ui('Lưu danh mục'),async()=>{
     try{
       DATA=validateDataset(draft);
       if(await save()){
@@ -3368,13 +3366,13 @@ function categoryManager(){
       const pick=button(moduleText(id,meta.l)+' ('+(total.get(id)||0)+')',ui('Mở trường lớn: ')+meta.l,()=>{selected=id;query.value='';shown=50;draw();},'hier-pick');
       pick.setAttribute('aria-pressed',String(id===selected));
       row.append(pick,h('div',{class:'hier-actions'},[...arrows(order,index,delta=>{swap(draft.parentOrder,draft.parentOrder.indexOf(id),draft.parentOrder.indexOf(order[index+delta]));mark(ui('Đã đổi thứ tự trường lớn'));},meta.l),
-        button(ui('Sửa'),'Edit: '+meta.l,()=>editParent(draft,id,stageParentChange,true)),button(ui('Xóa'),'Delete: '+meta.l,()=>deleteParent(draft,id,stageParentChange))]));parents.append(row);
+        button(ui('Sửa'),ui('Sửa')+': '+meta.l,()=>editParent(draft,id,stageParentChange,true)),button(ui('Xóa'),ui('Xóa')+': '+meta.l,()=>deleteParent(draft,id,stageParentChange))]));parents.append(row);
     }
     if(!selected){children.append(h('p',{class:'mut',text:ui('Thêm một trường lớn để bắt đầu.')}));return;}
     const parent=draft.tabs[selected];
     children.append(h('h3',{text:moduleText(selected,parent.l)}));
     if(parent.d)children.append(h('p',{class:'hier-description',text:moduleText(selected,parent.d,'d')}));
-    children.append(h('div',{class:'hier-actions'},[button(ui('+ Thêm trường nhỏ'),'Add Child',()=>editChild(null),'p'),button(ui('Thêm nhiều'),ui('Thêm nhiều trường nhỏ'),batchAdd),
+    children.append(h('div',{class:'hier-actions'},[button(ui('+ Thêm trường nhỏ'),ui('+ Thêm trường nhỏ'),()=>editChild(null),'p'),button(ui('Thêm nhiều'),ui('Thêm nhiều trường nhỏ'),batchAdd),
       button('+ '+ui('Thêm mục con'),ui('Thêm mục con'),()=>editModuleCategory(selected,draft,mark))]));
     const subcategories=editableModuleCategories(selected,draft);
     if(subcategories.length)children.append(h('h4',{text:ui('Danh mục')}));
@@ -3406,7 +3404,7 @@ function categoryManager(){
       const row=h('div',{class:'hier-row'}),move=button(ui('Chuyển'),ui('Chuyển trường lớn: ')+item.title,()=>moveChild(item));move.disabled=workspaceTabs(draft).length<2;
       row.append(h('strong',{text:item.title}),h('div',{class:'hier-actions'},[
         ...arrows(list,i,delta=>{swap(draft.items,positions.get(item.id),positions.get(list[i+delta].id));mark(ui('Đã đổi thứ tự trường nhỏ'));},item.title),
-        button(ui('Sửa'),'Edit: '+item.title,()=>editChild(item)),move,button(ui('Xóa'),'Delete: '+item.title,()=>{
+        button(ui('Sửa'),ui('Sửa')+': '+item.title,()=>editChild(item)),move,button(ui('Xóa'),ui('Xóa')+': '+item.title,()=>{
           if(!confirm(ui('Xóa trường nhỏ “')+item.title+ui('” khỏi “')+parent.l+'”?'))return;
           draft.items=draft.items.filter(it=>it.id!==item.id);mark(ui('Đã gỡ trường nhỏ'));
         })]));records.append(row);
@@ -3414,9 +3412,9 @@ function categoryManager(){
     if(shown<matches.length)records.append(button(ui('Hiện thêm (')+(matches.length-shown)+')',ui('Hiện thêm trường nhỏ'),()=>{shown+=50;drawRecords();}));
   }
   query.oninput=()=>{shown=50;drawRecords();};
-  const left=h('section',{},[h('div',{class:'hier-heading'},[h('h3',{text:ui('Trường lớn')}),button(ui('+ Thêm trường lớn'),'Add Parent',()=>editParent(draft,null,stageParentChange,true))]),parents]);
+  const left=h('section',{},[h('div',{class:'hier-heading'},[h('h3',{text:ui('Trường lớn')}),button(ui('+ Thêm trường lớn'),ui('+ Thêm trường lớn'),()=>editParent(draft,null,stageParentChange,true))]),parents]);
   dialog.append(h('header',{class:'panel-head'},[layerTitle(h('h2',{text:ui('Quản lý danh mục')}),()=>dialog.close()),guest?h('small',{class:'mut',text:ui('Thay đổi của khách được lưu trong trình duyệt này.')}):null]),h('div',{class:'hier-columns'},[left,children]),
-    h('footer',{class:'panel-actions'},[saveButton,button(ui('Hủy'),'Cancel',()=>dialog.close()),status]));
+    h('footer',{class:'panel-actions'},[saveButton,button(ui('Hủy'),ui('Hủy'),()=>dialog.close()),status]));
   document.body.append(dialog);dialog.onclose=()=>dialog.remove();draw();dialog.showModal();
 }
 function openFieldEditor() {
@@ -5722,7 +5720,7 @@ function openUsageGuide(){
     [ui('Cấu trúc cha–con'),ui('Vào Quản trị dữ liệu → Quản lý danh mục. Trường lớn là mục ở thanh bên; trường nhỏ là bản ghi chi tiết bên trong. Thêm, sửa, chuyển, xóa hoặc dùng ↑ ↓ để đổi thứ tự. Lưu danh mục để áp dụng hoặc Hủy để bỏ thay đổi. Khi xóa trường lớn, có thể chuyển các trường nhỏ sang mục khác.')],
     [ui('Tìm theo cấu trúc'),ui('Tích Tìm trong tất cả trường lớn để tìm tên, mô tả của trường lớn và nội dung trường nhỏ trên toàn bộ trang.')],
     [ui('Tra cứu'),ui('Chọn mục bên trái, nhập từ khóa hoặc lọc danh mục. Bấm tiêu đề kết quả để xem toàn bộ trường và tệp đính kèm.')],
-    [ui('Quản trị và chỉnh sửa'),ui('Mở Setting → Dữ liệu → Quản trị dữ liệu. Chọn Quản lý danh mục và bản ghi hoặc Quản lý trường. Bạn cũng có thể chọn Thêm bản ghi ngay trong hộp thoại. Bạn có thể sửa ID, đổi mục, nhập nhiều dòng, thêm hoặc gỡ trường và tệp. Bấm Lưu (Save) để áp dụng hoặc Hủy (Cancel) để bỏ thay đổi.')],
+    [ui('Quản trị và chỉnh sửa'),ui('Mở Setting → Dữ liệu → Quản trị dữ liệu. Chọn Quản lý danh mục và bản ghi hoặc Quản lý trường. Bạn cũng có thể chọn Thêm bản ghi ngay trong hộp thoại. Bạn có thể sửa ID, đổi mục, nhập nhiều dòng, thêm hoặc gỡ trường và tệp. Bấm Lưu để áp dụng hoặc Hủy để bỏ thay đổi.')],
     [ui('Nhập từ tệp'),ui('Trong Nhập hàng loạt, chọn mục đích và file .xlsx, .xls, .csv hoặc .json. Chọn sheet, kiểm tra dòng tiêu đề, ghép cột với trường. JSON có thể là mảng bản ghi hoặc đối tượng có items.')],
     [ui('Xử lý trùng'),ui('ID được đối chiếu trên toàn bộ dữ liệu. Chọn Bỏ qua hoặc Cập nhật. Ô trống và cột chưa ghép giữ giá trị cũ. Bản ghi thiếu ID được cấp ID mới. Có thể bật đối chiếu theo tiêu đề trong cùng mục. Kiểm tra xem trước rồi bấm Nhập để nhận kết quả và lỗi từng dòng.')],
     [ui('Xuất và sao lưu'),ui('Trong Setting → Dữ liệu → Export Data, chọn JSON hoặc Excel để lấy toàn bộ dữ liệu và tệp. Excel có một sheet cho mỗi mục và sheet Backup JSON để khôi phục đầy đủ. Trong Sao lưu và khôi phục, chọn Tải bản sao JSON trước khi chỉnh sửa lớn.')],
