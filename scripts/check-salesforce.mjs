@@ -16,6 +16,11 @@ const rows=parse(JSON.stringify(Array.from({length:12},(_,i)=>({
   caseReason:String(i%2),subReason:'S',subReasonDetail:'D',subject:i,kw:i===11?'Đổi điểm':'Đổi điểm '+i,scope:'A'
 }))));
 assert.equal(categories(rows).length,2);
+assert.equal(rows[0].cells.length,5);
+assert.deepEqual(Object.keys(JSON.parse(serialize(rows))[0]),['Case Reason','Sub Reason','Sub Reason Detail','Subject','Định nghĩa (KW)']);
+assert.equal(parse('[{"Case Reason":"A","kw":"B","Phạm vi":"C"}]')[0].cells.join('|'),'A||||B');
+assert.doesNotMatch(html,/recordAction\('Cài đặt Salesforce'/);
+assert.match(html,/row\('Cài đặt Salesforce'/);
 assert.equal(serialize(parse(serialize(rows))),serialize(rows));
 const matches=search(rows,'  DOI  diem  ','');
 assert.equal(matches.suggestions.length,8);
