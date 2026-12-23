@@ -6,6 +6,11 @@
   "outputDirectory": "redirect",
   "redirects": [
     {
+      "source": "/",
+      "destination": "https://nghiep-vu-hotline-vitadairy.thanhdoan-110901.chatgpt.site/",
+      "permanent": false
+    },
+    {
       "source": "/:path*",
       "destination": "https://nghiep-vu-hotline-vitadairy.thanhdoan-110901.chatgpt.site/:path*",
       "permanent": false
