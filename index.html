@@ -765,6 +765,33 @@ button:is(.p,.qa-action,.bulk-delete,.listdown-add),:is(.work-body,.panel-body,.
   font-size:var(--action-font);line-height:1.3;font-weight:600;
 }
 .prefs-dialog .prefs-sections > button{justify-content:flex-start}
+.field-tools{gap:.35rem;margin-block:.4rem .65rem}
+.field-tools button:not(.record-action){
+  width:var(--action-size);padding:0;color:var(--ac);border-radius:.56rem;
+  background:var(--card);border-color:color-mix(in srgb,var(--ac) 18%,var(--card));
+  transition:background .15s,border-color .15s
+}
+.field-tools button.remove{color:light-dark(#a82636,#ffb4ba)}
+.field-tools button:is(:hover,:focus-visible){
+  background:color-mix(in srgb,currentColor 9%,var(--card));border-color:currentColor
+}
+.field-tools .tool-label{display:none}
+.field-tools button .nav-icon{width:calc(1.3 * var(--action-icon));height:calc(1.3 * var(--action-icon));color:inherit}
+.field-tools button .nav-icon svg{
+  width:84%;height:84%;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round
+}
+.field-tools .nav-icon[data-pack=light] svg{stroke-width:1.35}
+.field-tools .nav-icon:is([data-pack=circle],[data-pack=square]){box-shadow:inset 0 0 0 1px currentColor;border-radius:50%}
+.field-tools .nav-icon[data-pack=square]{border-radius:.22rem}
+.field-tools .nav-icon:is([data-pack=circle],[data-pack=square],[data-pack=pastel]) svg{width:68%;height:68%}
+.field-tools .nav-icon[data-pack=duo] svg>:first-child{fill:currentColor;fill-opacity:.19}
+.field-tools .nav-icon[data-pack=solid] svg{stroke-width:2.35}
+.field-tools .nav-icon[data-pack=pastel]{background:var(--icon-wash);border-radius:50%;color:#163f58}
+.field-tools .remove .nav-icon[data-pack=pastel]{background:#fce2e6;color:#98233a}
+@media(hover:none){
+  .field-tools button:not(.record-action){width:auto;min-height:44px;padding:.35rem .55rem}
+  .field-tools .tool-label{display:inline;font-size:calc(.83 * var(--text-unit))}
+}
 button:is(.record-action,.qa-action,.management-tool)>svg,
 :is(.admin-actions,.workspace-tools,.work-actions,.panel-actions,.prefs-shortcuts) button>svg{
   width:var(--action-icon);height:var(--action-icon);flex:none;fill:none;stroke:currentColor;
@@ -926,6 +953,8 @@ const actionIcons={
   import:'<path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',
   lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
   add:'<path d="M12 5v14M5 12h14"/>',
+  addRecord:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6m-8 2v6m-3-3h6"/>',
+  addField:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m3-8h6m-3-3v6"/>',
   edit:'<path d="m4 20 4-1L20 7l-3-3L5 16l-1 4zm10-13 3 3"/>',
   remove:'<path d="M3 6h18M9 6V3h6v3m-9 0 1 14h10l1-14M10 10v6m4-6v6"/>',
   fields:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-9 0v11"/>'
@@ -1872,6 +1901,22 @@ function workspaceActions(items){
   if(!mayManage||!items.length)return null;
   return h('div',{class:'admin-actions'},items.map(([label,icon,onclick])=>actionButton(label,icon,onclick,icon)));
 }
+function fieldToolbar(addField,editField,removeField,addRecord){
+  if(!mayManage)return null;
+  const actions=[
+    ['Thêm bản ghi','addRecord',addRecord],
+    ['Thêm trường','addField',addField],
+    ['Chỉnh sửa trường','edit',editField],
+    ['Xóa trường','remove',removeField]
+  ];
+  return h('div',{class:'admin-actions field-tools',role:'group','aria-label':ui('Quản lý trường')},
+    actions.filter(([,,run])=>run).map(([name,icon,run])=>{
+      const label=ui(name);
+      return h('button',{type:'button',class:icon,title:label,'aria-label':label,onclick:run},[
+        navIcon(actionIcons[icon]),h('span',{class:'tool-label',text:label})
+      ]);
+    }));
+}
 function appFetch(url,options={}){
   if(mayManage&&hostedEdition&&typeof url==='string'&&url.startsWith('/api/')){
     const headers=new Headers(options.headers);
@@ -1887,7 +1932,7 @@ window.addEventListener('pageshow',event=>{if(event.persisted&&hostedEdition&&ad
 function applyPrefs(config){
   currentPrefs={...config};const doc=document.documentElement;
   doc.lang=config.language;
-  for(const slot of document.querySelectorAll('.side .nav-icon'))slot.dataset.pack=config.iconPack;
+  for(const slot of document.querySelectorAll('.side .nav-icon,.field-tools .nav-icon'))slot.dataset.pack=config.iconPack;
   for(const node of document.querySelectorAll('[data-icon-field]'))decorateField(node,node.dataset.iconField);
   const homeSlot=document.querySelector('#hub-home .nav-icon');
   if(homeSlot)showNavIcon(homeSlot,config.icons.home);
@@ -4741,11 +4786,11 @@ function renderHub(section){
     customSearch.node,
     isLeader?recordAction(ui('Quản Lý Module'),fieldsIcon,()=>manageFields(section)):null
   ]);
-  const fieldActions=!isLeader?null:adminActions([
-    ['Thêm trường','add',()=>manageFields(section,false,'','add')],
-    ['Chỉnh sửa trường','edit',()=>manageFields(section,false,'','edit')],
-    ['Xóa trường','remove',()=>manageFields(section,false,'','remove')]
-  ]);
+  const fieldActions=!isLeader?null:fieldToolbar(
+    ()=>manageFields(section,false,'','add'),
+    ()=>manageFields(section,false,'','edit'),
+    ()=>manageFields(section,false,'','remove')
+  );
   const header=h('header',{class:'module-header'},[hero,fieldActions,customTools]);
   const structure=h('div');
   const hub=h('main',{class:'hub main','aria-label':overview},[header,h('div',{class:'module-body'},[body,structure])]);
@@ -5326,14 +5371,15 @@ function drawDataStatus(){
   status.replaceChildren();
   if(salesforceView)return;
   if(canEdit&&mayManage&&managerAvailable){
-    const actions=[['Quản lý danh mục và bản ghi','fields',categoryManager]];
-    if(tab)actions.unshift(['Thêm bản ghi','add',()=>recordPanel(null,true)],['Thêm trường','add',()=>openFieldSettings(true)],['Chỉnh sửa trường','edit',()=>openFieldSettings(false)],['Xóa trường','remove',()=>openFieldSettings(false,true)]);
-    else actions.unshift(['Thêm danh mục','add',()=>editParent(DATA,null,async(change,key)=>{
+    if(tab)status.append(fieldToolbar(
+      ()=>openFieldSettings(true),()=>openFieldSettings(false),()=>openFieldSettings(false,true),
+      ()=>recordPanel(null,true)
+    ));
+    else status.append(workspaceActions([['Thêm danh mục','add',()=>editParent(DATA,null,async(change,key)=>{
       const next=structuredClone(DATA);change(next);DATA=validateDataset(next);
       if(!await save())return false;
       selectTab(key);
-    })]);
-    status.append(workspaceActions(actions));
+    })]]));
   }
   if(!managerAvailable&&(hostedFiles||supportsManagement))status.append(editAccessControls());
 }
@@ -5390,8 +5436,16 @@ if(hostedEdition){
   }).catch(()=>{});
 }
 function prefsDataActions(){
-  if(!supportsManagement)return [];
+  // Owners already have the workspace manager under Data management.
+  const shortcuts=[];
+  if(salesforceView?.manageRecords){
+    shortcuts.push(['Quản lý danh mục và bản ghi',salesforceView.manageRecords,dataAdminIcon]);
+  }else if(!salesforceView&&!supportsManagement&&canEdit&&mayManage&&managerAvailable){
+    shortcuts.push(['Quản lý danh mục và bản ghi',categoryManager,dataAdminIcon]);
+  }
+  if(!supportsManagement)return shortcuts;
   return [
+    ...shortcuts,
     [ui('Quản trị dữ liệu'),openDataEditor,dataAdminIcon,!managerAvailable],
     ...(hostedEdition?[[ui('Quản Lý Cấu Trúc'),()=>location.assign('/?quanly-module='+(outboundWorkspace?'outbound':'hotline')),dataAdminIcon,false]]:[]),
     ['Export Data',exportDialog,actionIcons.export,hostedFiles&&!managerAvailable]
@@ -5652,7 +5706,7 @@ function settingsDialog(hub){
     ['theme','Giao diện',prefsIcons.theme],
     ['icons','Biểu tượng',prefsIcons.icons],
     ...(hub?hub.actions.length?[['modules','Quản Lý Module',actionIcons.fields]]:[]:
-      [...(supportsManagement?[['data','Dữ liệu',dataAdminIcon]]:[]),['help','Hỗ trợ',prefsIcons.help]])
+      [...(prefsDataActions().length?[['data','Dữ liệu',dataAdminIcon]]:[]),['help','Hỗ trợ',prefsIcons.help]])
   ];
   let section='general',saved=false;
   dialog.append(h('aside',{class:'prefs-rail'},[title,navigation]),content,close,footer);

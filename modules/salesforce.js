@@ -147,13 +147,9 @@ function salesforceField(name,control){
 function mountSalesforce(main){
   const {fields,categories,search,storageKey,read,encode,changeRecord,changeCategory}=salesforceModel();
   const manage=mayManage&&(!hostedEdition||adminEnabled());
-  const tools=manage?workspaceActions([
-    ['Thêm bản ghi','add',()=>editRecord(null)],
-    ['Thêm trường','add',()=>fieldDialog(fields.length)],
-    ['Chỉnh sửa trường','edit',()=>fieldDialog(0)],
-    ['Xóa trường','remove',()=>fieldDialog(null)],
-    ['Quản lý danh mục và bản ghi','fields',manageRecords]
-  ]):null;
+  const tools=manage?fieldToolbar(
+    ()=>fieldDialog(fields.length),()=>fieldDialog(0),()=>fieldDialog(null),()=>editRecord(null)
+  ):null;
   let refreshManager;
   const searchIcon='<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>';
   const resetButton=recordAction('Làm mới ô tra cứu','<path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/>',()=>reset());
@@ -477,6 +473,7 @@ function mountSalesforce(main){
   window.addEventListener('storage',sync);
   load();
   return {
+    get manageRecords(){return manage&&!readError?manageRecords:null;},
     focus:options=>combo.focus(options),
     dispose(){
       window.removeEventListener('storage',sync);

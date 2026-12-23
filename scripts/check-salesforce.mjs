@@ -57,9 +57,13 @@ assert.equal(parse('[{"Case Reason":"A","kw":"B","Phạm vi":"C"}]')[0].cells.jo
 assert.doesNotMatch(html,/recordAction\('Cài đặt Salesforce'/);
 assert.doesNotMatch(html,/row\('Cài đặt Salesforce'/);
 assert.doesNotMatch(html,/openImportMenu|openSalesforceSettings|Nhập dữ liệu Salesforce|Nạp tệp JSON|Setting → Nhập dữ liệu → Salesforce/);
-const tools=html.slice(html.indexOf('const tools=manage?workspaceActions(')).split(']):null;')[0];
-for(const name of ['Thêm bản ghi','Thêm trường','Chỉnh sửa trường','Xóa trường','Quản lý danh mục và bản ghi'])
+const tools=html.slice(html.indexOf('function fieldToolbar('),html.indexOf('function appFetch('));
+for(const name of ['Thêm bản ghi','Thêm trường','Chỉnh sửa trường','Xóa trường'])
   assert.ok(tools.includes("['"+name+"'"),name);
+assert.doesNotMatch(tools,/Quản lý danh mục và bản ghi/);
+assert.ok(html.includes('const tools=manage?fieldToolbar('));
+assert.ok(html.includes('salesforceView.manageRecords'));
+assert.ok(html.includes('return manage&&!readError?manageRecords:null'));
 const collection=makeModel();
 const first=collection.changeRecord([],null,['A','B','C','D','Đổi điểm']);
 const both=collection.changeRecord(first,null,['B','B','C','D','Đổi điểm']);
