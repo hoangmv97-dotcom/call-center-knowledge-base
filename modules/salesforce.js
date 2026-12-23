@@ -1,10 +1,10 @@
 // Standalone browser data. No Salesforce entries belong in the shared Hotline dataset.
 function salesforceModel(){
-  const fields=['Case Reason','Sub Reason','Sub Reason Detail','Subject','Định nghĩa (KW)'];
+  const fields=['Case Reason','Sub Reason','Sub Reason Detail','Subject','Explaination'];
   const fold=value=>norm(value).trim().replace(/\s+/g,' ');
   const key=value=>fold(value).replace(/[^a-z0-9]/g,'');
   const aliases=fields.map(label=>[key(label)]);
-  aliases[4].push('kw','dinhnghia','keyword','definition','definitionkw','keywords');
+  aliases[4].push('dinhnghiakw','explanation','kw','dinhnghia','keyword','definition','definitionkw','keywords');
   function parse(text){
     let items;
     try{items=JSON.parse(text.trim())}catch{throw Error('JSON không hợp lệ. Kiểm tra dấu ngoặc và dấu phẩy.')}
@@ -18,7 +18,7 @@ function salesforceModel(){
         if(!['string','number'].includes(typeof value))fail(fields[j]+' phải là chữ hoặc số.');
         return String(value).trim();
       });
-      if(!cells[0]||!cells[4])fail('Cần Case Reason và Định nghĩa (KW).');
+      if(!cells[0]||!cells[4])fail('Cần Case Reason và '+fields[4]+'.');
       return {cells,keyword:fold(cells[4])};
     });
   }
@@ -63,7 +63,7 @@ function mountSalesforce(main){
   const combo=h('input',{id:'sf-kw',role:'combobox',autocomplete:'off','aria-autocomplete':'list','aria-controls':'sf-choices','aria-expanded':'false',placeholder:'Nhập từ khóa để tra cứu…'});
   const clear=recordAction('Xóa từ khóa','<path d="m6 6 12 12M6 18 18 6"/>',()=>{combo.value='';filter();combo.focus()});
   clear.classList.add('sf-clear');
-  const choices=h('div',{id:'sf-choices',class:'sf-choices',role:'listbox','aria-label':'Gợi ý định nghĩa',hidden:''});
+  const choices=h('div',{id:'sf-choices',class:'sf-choices',role:'listbox','aria-label':'Gợi ý '+fields[4],hidden:''});
   const query=h('div',{class:'sf-query'},[toolIcon(searchIcon),combo,clear,choices]);
   const category=h('select',{'aria-label':'Danh mục'});
   const filters=h('div',{class:'sf-filters'},[
@@ -222,7 +222,7 @@ function openSalesforceSettings(onSaved){
   function add(){
     const draft=check();if(!draft)return;
     const cells=inputs.map(input=>input.value.trim());
-    if(!cells[0]||!cells[4]){error.textContent='Nhập Case Reason và Định nghĩa (KW) để thêm dòng.';return}
+    if(!cells[0]||!cells[4]){error.textContent='Nhập Case Reason và '+fields[4]+' để thêm dòng.';return}
     draft.push({cells});update(draft);
     inputs.forEach(input=>input.value='');
     editor.scrollTop=editor.scrollHeight;
