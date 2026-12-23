@@ -61,3 +61,6 @@ writeFileSync(new URL('dist/server/index.js',import.meta.url),
   validator+'\n'+formLabels+'\n'+formControls+'\n'+scheduleTeams+'\n'+leaveTypes+'\n'+leaveTeams+'\n'+leaveDays+'\n'+effectRules.join('\n')+'\n'+api);
 
 cpSync(new URL('drizzle/',import.meta.url),new URL('dist/drizzle/',import.meta.url),{recursive:true});
+
+// Shared build inputs for the isolated static preview.
+export {page, spreadsheet, hubModules, lapserModule};
