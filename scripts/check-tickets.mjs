@@ -71,11 +71,13 @@ const h=(tag,props,kids)=>el({isConnected:true,...props,children:kids||[],attach
 const nav=el();
 const signals=[];
 class Channel{postMessage(value){signals.push(value)}}
-const mount=Function('fetch','location','h','navIcon','window','document','BroadcastChannel',pane.replace('loadRecords().then','return loadRecords().then').replace(' const deepId=', ' return {code,opt,ticketTimes,recipientBook,showAfterSave,records,showTicket,newTicket,mailTools,loadRecords,updateSaved,refreshTickets,find:id=>tickets.find(t=>t.id===id)}; const deepId=')+';return mountTickets;')((path,options)=>request(path,options?.body?Object.fromEntries(options.body):undefined),{href:origin+'/?khu=tickets'},h,()=>el(),outlook,{hidden:false},Channel);
+const mount=Function('iconLibrary','fetch','location','h','navIcon','window','document','BroadcastChannel',pane.replace('loadRecords().then','return loadRecords().then').replace(' const deepId=', ' return {code,opt,ticketTimes,recipientBook,showAfterSave,records,showTicket,newTicket,mailTools,loadRecords,updateSaved,refreshTickets,find:id=>tickets.find(t=>t.id===id)}; const deepId=')+';return mountTickets;')({get:key=>[key,key]},(path,options)=>request(path,options?.body?Object.fromEntries(options.body):undefined),{href:origin+'/?khu=tickets'},h,glyph=>el({glyph}),outlook,{hidden:false},Channel);
 const frontendFetch=(path,options)=>request(path,options?.body?Object.fromEntries(options.body):undefined);
 const controls=await mount(el(),nav,true,frontendFetch,true);
 assert.equal(nav.children.length,ticketDepartments.length+3);
-assert.deepEqual(nav.children.slice(-3).map(item=>item.children[0].children[0].text),['HL','QA','OB']);
+assert.deepEqual(nav.children.slice(-3).map(item=>item.children[2].title),['HL','QA','OB']);
+assert.deepEqual(nav.children.slice(-3).map(item=>item.children[0].glyph),['headset','check','phone']);
+assert.equal(new Set(nav.children.slice(3).map(item=>item.children[0].glyph)).size,ticketDepartments.length);
 for(const [i,[id,name]] of ticketDepartments.entries()){
  const option=nav.children[i+3];
  assert.equal(option.title,name);

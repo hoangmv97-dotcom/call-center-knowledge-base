@@ -87,8 +87,8 @@ const labels={all:staff?'Tất cả Ticket':'Ticket của tôi',flag:'Đã gắn
 navigation.classList.add('ticket-nav');
 navigation.setAttribute('aria-label','Call Center Ticket · Bộ phận tiếp nhận');
 const navItems=new Map();
-function addScope(key,name,badge){
- const count=h('span',{class:'ticket-count'});
+function addScope(key,name,badge,color,abbr){
+ const count=h('span',color?{class:'ticket-count department-count',style:'--dept:'+color,title:abbr}:{class:'ticket-count'});
  const button=h('button',{type:'button',class:'nv',title:name,onclick:()=>reset(key)},[badge,h('span',{text:name}),count]);
  navItems.set(key,{button,count,name});
  navigation.append(button)
@@ -96,17 +96,21 @@ function addScope(key,name,badge){
 addScope('all',labels.all,navIcon('<path d="'+paths.ticket+'"/>'));
 addScope('flag',labels.flag,navIcon('<path d="'+paths.flag+'"/>'));
 navigation.append(h('div',{class:'dept-heading',text:'Bộ phận tiếp nhận'}));
+// Match by stable department ID, independent of display names edited by the Owner.
+const departmentSymbols={
+ brand:'star',cx:'heart',martech:'trend',it:'gear',sales:'cart',promotion:'gift',
+ 'customer-development':'contacts',accounting:'calc',legal:'book',communications:'mic',
+ hr:'team','call-center-leader':'user',hotline:'headset','quality-assurance':'check',outbound:'phone'
+};
 function drawDepartments(){
- ticketDepartments.forEach(([,name,color,abbr],i)=>{
+ ticketDepartments.forEach(([id,name,color,abbr],i)=>{
  const existing=navItems.get('d'+i);
  if(existing){
   existing.name=name;existing.button.title=name;existing.button.children[1].textContent=name;
   return
  }
- const mark=h('span',{class:'dept-icon','aria-hidden':'true',style:'--dept:'+color},[
-  h('b',{text:abbr})
- ]);
- addScope('d'+i,name,mark)
+ const symbol=departmentSymbols[id]||'folder';
+ addScope('d'+i,name,navIcon(iconLibrary.get(symbol)[1]),color,abbr)
  });
 }
 drawDepartments();
