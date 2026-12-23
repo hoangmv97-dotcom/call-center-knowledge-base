@@ -51,8 +51,8 @@ function mountSalesforce(main){
   resetButton.prepend(toolIcon('<path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/>'));
   const settings=recordAction('Cài đặt Salesforce',gearIcon,configure);
   settings.classList.add('sf-config');
-  const outputs=fields.slice(0,4).map(()=>h('textarea',{rows:2,readonly:'',placeholder:'—'}));
-  const group=h('div',{class:'sf-fields'},outputs.map((input,i)=>label((i+1)+'. '+fields[i],input)));
+  const outputs=fields.slice(0,4).map(()=>h('textarea',{rows:1,readonly:'',placeholder:'—'}));
+  const group=h('div',{class:'sf-fields'},outputs.map((input,i)=>label(fields[i],h('span',{class:'sf-answer'},[input]))));
   const combo=h('input',{id:'sf-kw',role:'combobox',autocomplete:'off','aria-autocomplete':'list','aria-controls':'sf-choices','aria-expanded':'false',placeholder:'Nhập từ khóa để tra cứu…'});
   const clear=recordAction('Xóa từ khóa','<path d="m6 6 12 12M6 18 18 6"/>',()=>{combo.value='';filter();combo.focus()});
   clear.classList.add('sf-clear');

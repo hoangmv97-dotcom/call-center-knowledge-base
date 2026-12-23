@@ -813,8 +813,9 @@ button:is(.record-action,.qa-action,.management-tool)>svg,
 .sf-label{display:flex;flex-direction:column;min-width:0;gap:.35rem}
 .sf-label>span,.sf-label>label{font-size:calc(.89 * var(--text-unit));font-weight:700}
 .sf-label :is(input,textarea,select){padding:.55rem .7rem;color:var(--fg);font-size:calc(.92 * var(--text-unit));min-height:2.5rem}
-.sf-label textarea{resize:none;line-height:1.4;field-sizing:content;min-height:3.85rem;max-height:10rem}
-.sf-fields.has-value textarea{background:var(--tint);border-color:color-mix(in srgb,var(--ac) 45%,var(--bd))}
+.sf-fields .sf-answer{display:flex;align-items:center;flex:1;min-height:3.85rem;padding:.45rem .6rem;background:var(--input);border:1px solid var(--bd);border-radius:var(--control-radius)}
+.sf-answer textarea{display:block;min-height:1.4em;max-height:10rem;field-sizing:content;resize:none;line-height:1.4;text-align:center;padding:0;font-weight:400;border:0;background:transparent;box-shadow:none}
+.sf-fields.has-value .sf-answer{background:var(--tint);border-color:color-mix(in srgb,var(--ac) 45%,var(--bd))}
 .sf-query{position:relative}
 .sf-query>svg,.sf-query .sf-clear{position:absolute;top:50%;transform:translateY(-50%);color:var(--mut)}
 .sf-query>svg{left:.75rem;pointer-events:none}
