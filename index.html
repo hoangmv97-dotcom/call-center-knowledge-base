@@ -442,7 +442,6 @@ input,select,textarea{background:var(--input)}.badge{color:var(--ac)}.badge,.prv
 .project-details dd{display:inline;margin:0 0 0 .45rem;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:600px){.project-grid button.schedule-day{min-height:3.5rem;padding:.35rem .2rem}.project-day-title{font-size:calc(.68 * var(--text-unit))}}
 .hub-settings-actions,.hub-fields{display:grid;gap:.65rem}
-.hub-settings-actions .settings-hint{margin:.25rem 0 0;padding-top:.7rem;border-top:1px solid var(--bd);font-size:calc(.88 * var(--text-unit))}
 .hub-settings-actions button{display:flex;align-items:center;gap:.55rem;width:100%;text-align:start}
 .hub-settings-actions button svg{width:calc(1.15 * var(--icon-unit));height:calc(1.15 * var(--icon-unit));fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .hub-structure,.hub-child-list{display:grid;gap:.65rem;margin-top:.75rem}
@@ -855,25 +854,27 @@ button:is(.record-action,.qa-action,.management-tool)>svg,
 .sf-grid:has(tbody:empty){border-radius:.95rem .95rem 0 0}
 .sf-blank svg{width:2.2rem;height:2.2rem;color:var(--ac);margin-bottom:.45rem}
 .sf-blank p{font-size:calc(.9 * var(--text-unit));margin:.35rem auto;max-width:37rem}
-.sf-settings .work-body{display:grid;grid-template-columns:minmax(0,1fr);gap:.85rem}
+.sf-settings .work-body{display:grid;grid-template-columns:minmax(0,1fr);gap:.85rem;align-content:start}
 .sf-settings p{margin:0;font-size:calc(.88 * var(--text-unit))}
-.sf-settings details{background:var(--input);padding:.75rem;border:1px solid var(--bd);border-radius:var(--control-radius)}
-.sf-settings summary{cursor:pointer;font-weight:bold}
-.sf-settings details[open] summary{margin-bottom:.7rem}
-.sf-settings .row{align-items:center}
-.sf-settings .row :is(input,select){flex:1 1 10rem;min-width:0}
-.sf-settings .sf-json{font:normal .8rem/1.45 monospace;resize:vertical;min-height:8rem}
-.sf-settings .sf-new{margin-bottom:.7rem}
+.sf-settings .sf-new{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sf-settings .sf-new>:nth-child(5){grid-column:1/-1}
+.sf-settings .sf-new textarea{resize:vertical}
+.sf-settings .panel-error:empty{display:none}
+.sf-delete-info{display:grid;gap:.65rem;overflow-wrap:anywhere}
+.sf-delete-info>div{display:grid;gap:.25rem}
+.sf-delete-info span{white-space:pre-wrap}
+.sf-settings .work-actions button.sf-danger{background:light-dark(#a82636,#942232);color:#fff}
+.sf-grid .sf-actions{width:calc(2 * var(--action-size) + 2rem);text-align:center}
+.sf-grid .sf-actions .admin-actions{justify-content:center;flex-wrap:nowrap;margin:0}
+.sf-grid td.sf-actions{cursor:default}
 .sf-settings .sf-column-list{margin-block:.65rem;background:var(--card);border:1px solid var(--bd);border-radius:var(--control-radius)}
 .sf-column-row{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.5rem .75rem}
 .sf-column-row+.sf-column-row{border-top:1px solid var(--bd)}
 .sf-column-row>span{font-weight:600;overflow-wrap:anywhere}
 .sf-column-row .admin-actions{margin:0 0 0 auto}
 .sf-settings p,.sf-label{overflow-wrap:anywhere}
-.sf-settings .sf-columns summary{color:var(--ac)}
-.sf-settings .sf-new>:last-child{grid-column:1/-1}
 .sf-settings [role=alert]{color:var(--ac);font-weight:bold}
-@media(max-width:1000px){.sf-fields,.sf-settings .sf-new{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1000px){.sf-fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.sf-panel{padding:.7rem}.sf-filters{grid-template-columns:minmax(0,1fr) auto;gap:.55rem}.sf-filters>label{grid-column:1/-1}.sf-settings .sf-new{grid-template-columns:1fr}.sf-fields{gap:.55rem}.sf-fields .sf-label{justify-content:space-between}.sf-settings .work-actions{flex-wrap:wrap}}
 /* Style packs retain the selected symbol or image for each navigation item. */
 .icon-settings{container-type:inline-size}
@@ -1367,7 +1368,6 @@ const dictionary=/* UI_DICTIONARY */{
   "Đăng nhập Owner": "Sign in as Owner",
   "Đăng nhập Admin": "Sign in as Admin",
   "Đăng xuất": "Sign out",
-  "Nhập dữ liệu": "Import data",
   "Chế độ Admin": "Admin mode",
   "Mật khẩu Admin": "Admin password",
   "Đổi mật khẩu Admin": "Change Admin password",
@@ -1734,7 +1734,6 @@ const dictionary=/* UI_DICTIONARY */{
   "Nhập từ khóa tìm kiếm…": "Enter a keyword…",
   "Lọc theo danh mục": "Filter by category",
   "Tìm trong tất cả trường lớn": "Search all parent categories",
-  "Mở bản quản trị để nhập dữ liệu.": "Open the admin edition to import data.",
   "Thu gọn thanh bên": "Collapse sidebar",
   "Mở rộng thanh bên": "Expand sidebar",
   "Ngôn ngữ": "Language",
@@ -1842,7 +1841,6 @@ const isLeader=!hostedEdition||(mayManage&&document.documentElement.dataset.role
 const permissionSettings=hostedEdition;
 const roleName=isLeader?'Owner':'Admin';
 const prefsIcons={
-  salesforce:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 8h6m-6 4h4"/>',
   general:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="var(--card)"/><circle cx="15" cy="12" r="2" fill="var(--card)"/><circle cx="10" cy="17" r="2" fill="var(--card)"/>',
   theme:'<path d="M12 3a9 9 0 1 0 9 9c0-1.2-1-2-2.2-2H17a2 2 0 0 1-2-2V6a3 3 0 0 0-3-3z"/><path d="M7.5 10h.01M10 6.5h.01M6.5 14h.01M10 17h.01"/>',
   icons:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1"/><path d="m4 17 4-4 3 3 4-5 5 6"/>',
@@ -1901,29 +1899,6 @@ function openPermissions(){
     chooser.footer.append(h('button',{type:'button',text:ui('Đóng'),onclick:()=>chooser.node.close()}));
   }));
   if(mayManage)panel.footer.append(h('button',{type:'button',text:ui('Đăng xuất')+' '+roleName,onclick:signOutRole}));
-  panel.footer.append(h('button',{type:'button',text:ui('Đóng'),onclick:()=>panel.node.close()}));
-}
-function openImportMenu(){
-  const panel=modal(ui('Nhập dữ liệu'));
-  panel.body.classList.add('hub-settings-actions');
-  if(!hubRoute&&supportsManagement){
-    const shared=actionButton(ui('Nhập hàng loạt'),'import',()=>{panel.node.close();importFromSettings()});
-    shared.disabled=!managerAvailable&&!canEdit;
-    panel.body.append(shared);
-  }
-  if(typeof openSalesforceSettings==='function'){
-    const open=()=>openSalesforceSettings(message=>{
-      panel.node.close();
-      if(!hubRoute){salesforceView?.reload();notice(message);return;}
-      const footer=document.querySelector('.hub-settings-actions')?.closest('dialog')?.querySelector('.work-actions');
-      if(footer){
-        footer.querySelector('[role=status]')?.remove();
-        footer.prepend(h('span',{class:'mut',role:'status',text:message}));
-      }
-    });
-    panel.body.append(h('button',{type:'button',onclick:open},[toolIcon(prefsIcons.salesforce),h('span',{text:'Salesforce'})]),
-      h('p',{class:'mut settings-hint',text:mayManage?'Salesforce · Quản lý trường, danh mục và dữ liệu trên trình duyệt này.':'Salesforce · Nạp hoặc xuất JSON, nhập từng dòng và quản lý danh mục trên trình duyệt này.'}));
-  }
   panel.footer.append(h('button',{type:'button',text:ui('Đóng'),onclick:()=>panel.node.close()}));
 }
 function adminDialog(role,changing=false){
@@ -4935,7 +4910,6 @@ function renderHub(section){
       [ui('Giao diện'),appearanceIcon,()=>editPreference('theme')],
       [ui('Biểu tượng'),prefsIcons.icons,()=>editPreference('icons')],
       [ui('Ngôn ngữ'),prefsIcons.language,()=>editPreference('language')],
-      ...(typeof openSalesforceSettings==='function'?[[ui('Nhập dữ liệu'),actionIcons.import,openImportMenu]]:[]),
       ...(permissionSettings?[[ui('Phân quyền'),actionIcons.lock,openPermissions]]:[]),
       ...(isLeader?[[ui('Quản Lý Module'),fieldsIcon,()=>manageFields(section)]]:[]),
       ...(isLeader&&Object.hasOwn(formLabelsByModule,section)?[
@@ -5529,11 +5503,6 @@ function modal(title,cls='',back=node=>node.close()){
   document.body.append(node);node.addEventListener('close',()=>node.remove(),{once:true});node.showModal();
   return {node,heading,body,footer};
 }
-function importFromSettings(){
-  if(!supportsManagement)return;
-  if(!canEdit){if(!managerAvailable){notice(ui('Mở bản quản trị để nhập dữ liệu.'));return;}canEdit=true;refresh();}
-  if(!tab){categoryManager();return;}openImportTool();
-}
 const gear=h('button',{id:'settings-gear',class:'dock-button',type:'button','aria-expanded':'false','aria-label':'Setting'},[navIcon(gearIcon),h('span',{class:'dock-label',text:'Setting'})]);
 const dock=h('div',{class:'settings-dock'},[gear]);document.querySelector('.sfoot').before(dock);
 const sidebarToggle=initSidebarToggle(document.querySelector('.sidebar-shell'),'hotline-sidebar',closePrefsMenu);
@@ -5594,8 +5563,7 @@ function renderPrefsMenu(){
     preferenceMenu.append(section(buttons));return;
   }
   preferenceMenu.append(section([
-    row(ui('Cài đặt'),prefsIcons.general,()=>settingsDialog('general')),
-    ...(typeof openSalesforceSettings==='function'||supportsManagement?[row(ui('Nhập dữ liệu'),actionIcons.import,openImportMenu)]:[])
+    row(ui('Cài đặt'),prefsIcons.general,()=>settingsDialog('general'))
   ]),section([
     permissionSettings?row(ui('Phân quyền'),actionIcons.lock,openPermissions):null,
     supportsManagement?row(ui('Dữ liệu'),dataAdminIcon,()=>navigate('data'),true):null,
