@@ -47,10 +47,8 @@ function mountSalesforce(main){
   const searchIcon='<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>';
   const label=(name,control)=>h('label',{class:'sf-label'},[h('span',{text:name}),control]);
   const button=(text,onclick)=>h('button',{type:'button',text,onclick});
-  const resetButton=button('Làm mới ô tra cứu',()=>reset());
-  resetButton.prepend(toolIcon('<path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/>'));
+  const resetButton=recordAction('Làm mới ô tra cứu','<path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/>',()=>reset());
   const settings=recordAction('Cài đặt Salesforce',gearIcon,configure);
-  settings.classList.add('sf-config');
   const outputs=fields.slice(0,4).map(()=>h('textarea',{rows:1,readonly:'',placeholder:'—'}));
   const group=h('div',{class:'sf-fields'},outputs.map((input,i)=>label(fields[i],h('span',{class:'sf-answer'},[input]))));
   const combo=h('input',{id:'sf-kw',role:'combobox',autocomplete:'off','aria-autocomplete':'list','aria-controls':'sf-choices','aria-expanded':'false',placeholder:'Nhập từ khóa để tra cứu…'});
@@ -60,7 +58,8 @@ function mountSalesforce(main){
   const query=h('div',{class:'sf-query'},[toolIcon(searchIcon),combo,clear,choices]);
   const category=h('select',{'aria-label':'Danh mục'});
   const filters=h('div',{class:'sf-filters'},[
-    h('div',{class:'sf-label'},[h('label',{for:combo.id,text:fields[4]}),query]),label('Danh mục',category)
+    h('div',{class:'sf-label'},[h('label',{for:combo.id,text:fields[4]}),query]),
+    resetButton,label('Danh mục',category)
   ]);
   const count=h('div',{class:'cnt',role:'status'});
   const tbody=h('tbody');
@@ -71,7 +70,7 @@ function mountSalesforce(main){
   const view=h('section',{class:'sf-view','aria-labelledby':'sf-title'},[
     h('header',{class:'module-header'},[h('div',{class:'mh workspace-header'},[
       h('div',{},[h('h2',{id:'sf-title',text:'Tra Cứu Salesforce'}),h('p',{text:'Nhập từ khóa hoặc chọn một dòng để điền 4 trường bên dưới.'})]),
-      h('div',{class:'row'},[resetButton,settings])
+      settings
     ])]),
     h('div',{class:'module-body'},[h('div',{class:'sf-panel'},[group,filters]),count,grid,blank])
   ]);

@@ -803,19 +803,19 @@ button:is(.record-action,.qa-action,.management-tool)>svg,
 .sf-view .mh{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;margin-bottom:.65rem}
 .sf-view .mh p{margin:.2rem 0 0;font-size:calc(.86 * var(--text-unit));line-height:1.4}
 .sf-view .mh button{color:var(--fg)}
-.sf-view .mh .row{align-items:center}
-.sf-view .mh .sf-config{width:var(--action-size);height:var(--action-size);display:grid;place-items:center;padding:0}
+.sf-view .mh>div{flex:1;min-width:0}
 .sf-view svg,.sf-blank svg{width:var(--action-icon);height:var(--action-icon);flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .sf-panel,.sf-grid{border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);border-radius:.95rem}
 .sf-panel{padding:1rem}
 .sf-fields,.sf-filters,.sf-new{display:grid;gap:.8rem;grid-template-columns:repeat(4,minmax(0,1fr))}
-.sf-filters{grid-template-columns:minmax(0,2fr) minmax(0,1fr);margin-top:1rem;border-top:1px solid var(--bd);padding-top:.85rem}
+.sf-filters{grid-template-columns:minmax(0,2fr) auto minmax(0,1fr);align-items:end;margin-top:1rem;border-top:1px solid var(--bd);padding-top:.85rem}
 .sf-label{display:flex;flex-direction:column;min-width:0;gap:.35rem}
 .sf-label>span,.sf-label>label{font-size:calc(.89 * var(--text-unit));font-weight:700}
 .sf-label :is(input,textarea,select){padding:.55rem .7rem;color:var(--fg);font-size:calc(.92 * var(--text-unit));min-height:2.5rem}
 .sf-fields .sf-answer{display:flex;align-items:center;flex:1;min-height:3.85rem;padding:.45rem .6rem;background:var(--input);border:1px solid var(--bd);border-radius:var(--control-radius)}
 .sf-answer textarea{display:block;min-height:1.4em;max-height:10rem;field-sizing:content;resize:none;line-height:1.4;text-align:center;padding:0;font-weight:400;border:0;background:transparent;box-shadow:none}
 .sf-fields.has-value .sf-answer{background:var(--tint);border-color:color-mix(in srgb,var(--ac) 45%,var(--bd))}
+.sf-filters>.record-action{width:2.5rem;height:2.5rem}
 .sf-query{position:relative}
 .sf-query>svg,.sf-query .sf-clear{position:absolute;top:50%;transform:translateY(-50%);color:var(--mut)}
 .sf-query>svg{left:.75rem;pointer-events:none}
@@ -851,7 +851,7 @@ button:is(.record-action,.qa-action,.management-tool)>svg,
 .sf-settings .sf-new{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:.7rem}
 .sf-settings [role=alert]{color:var(--ac);font-weight:bold}
 @media(max-width:1000px){.sf-fields,.sf-settings .sf-new{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:620px){.sf-panel{padding:.7rem}.sf-filters,.sf-settings .sf-new{grid-template-columns:1fr}.sf-view .mh .row{width:100%;justify-content:space-between}.sf-fields{gap:.55rem}.sf-fields .sf-label{justify-content:space-between}.sf-settings .work-actions{flex-wrap:wrap}}
+@media(max-width:620px){.sf-panel{padding:.7rem}.sf-filters{grid-template-columns:minmax(0,1fr) auto;gap:.55rem}.sf-filters>label{grid-column:1/-1}.sf-settings .sf-new{grid-template-columns:1fr}.sf-fields{gap:.55rem}.sf-fields .sf-label{justify-content:space-between}.sf-settings .work-actions{flex-wrap:wrap}}
 button[hidden]{display:none!important}
 </style>
 </head>
