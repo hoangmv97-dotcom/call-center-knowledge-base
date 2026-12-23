@@ -2,24 +2,17 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "",
-  "outputDirectory": "redirect",
-  "redirects": [
-    {
-      "source": "/",
-      "destination": "https://nghiep-vu-hotline-vitadairy.thanhdoan-110901.chatgpt.site/",
-      "permanent": false
-    },
-    {
-      "source": "/:path*",
-      "destination": "https://nghiep-vu-hotline-vitadairy.thanhdoan-110901.chatgpt.site/:path*",
-      "permanent": false
-    }
+  "buildCommand": "node scripts/build-vercel.mjs",
+  "outputDirectory": "dist/web",
+  "rewrites": [
+    { "source": "/", "destination": "/api/entry?__route=home" },
+    { "source": "/index.html", "destination": "/api/entry?__route=home" },
+    { "source": "/hotline", "destination": "/api/entry?__route=hotline" },
+    { "source": "/api/:path*", "destination": "/api/entry?__route=api/:path*" }
   ],
   "headers": [{
     "source": "/(.*)",
     "headers": [
-      {"key": "Cache-Control", "value": "no-store"},
       {"key": "X-Robots-Tag", "value": "noindex, nofollow"},
       {"key": "X-Content-Type-Options", "value": "nosniff"},
       {"key": "Referrer-Policy", "value": "no-referrer"}
