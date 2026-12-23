@@ -15,6 +15,9 @@ const read=p=>readFileSync(p,'utf8');
 const api=read('preview/local.js')
   .replace('/*MODEL*/',()=>read('tickets/model.js'))
   .replace('/*VALIDATE*/',()=>read('tickets/validate.js').split('// List indices')[0]);
+// Identify the published build without exposing environment values or server code.
+const ref=process.env.VERCEL_GIT_COMMIT_SHA||'';
+const version='v102'+(/^[a-f0-9]{40}$/i.test(ref)?' · '+ref.slice(0,7):'');
 const html=page
   .replace(/(<script type="application\/json" id="data">)[\s\S]*?<\/script>/,(_,start)=>start+JSON.stringify(data)+'</script>')
   .replace('<!--EXCEL-->',()=>spreadsheet)
@@ -29,9 +32,18 @@ const html=page
   .replace("hostedEdition&&isLeader?row(ui('Phân quyền Admin')","false?row(ui('Phân quyền Admin')")
   .replace("hostedEdition&&(isLeader||!mayManage)?row","false?row")
   .replace(/<title>.*?<\/title>/,'<title>Bản thử nghiệm · Call Center Expertise</title>')
-  .replace('<body>','<body><div role="note" style="padding:.35rem .65rem;text-align:center;background:var(--tint);color:var(--fg);font-size:.88rem"><b>Bản thử nghiệm</b> · Chỉ dùng dữ liệu mẫu. Thay đổi lưu trên trình duyệt này.</div>');
+  .replace('<body>','<body><div role="note" style="padding:.35rem .65rem;text-align:center;background:var(--tint);color:var(--fg);font-size:.88rem"><b>Bản thử nghiệm '+version+'</b> · Chỉ dùng dữ liệu mẫu. Thay đổi lưu trên trình duyệt này.</div>');
 if(!html.includes('return previewRequest(url,options)')||!html.includes('function adminButton(){return null}')||!html.includes('data-edition="site"')||html.includes('/*HUB_MODULE*/')||html.includes('/*LAPSER_MODULE*/'))throw Error('Incomplete preview');
-new Script(html.match(/<script id="app">([\s\S]*?)<\/script>/)[1]);
+const app=html.match(/<script id="app">([\s\S]*?)<\/script>/)[1];
+new Script(app);
+for(const fn of ['renderHub','mountTickets','renderSchedule','renderShrinkage','renderQualityReports',
+  'renderOperationalReports','openLeadScript']){
+  if(!app.includes('function '+fn+'('))throw Error('Missing module in Vercel build: '+fn);
+}
+const config=JSON.parse(read('vercel.json'));
+if(config.outputDirectory!=='dist/preview'||!config.rewrites?.some(r=>r.source==='/hotline'&&r.destination==='/index.html')){
+  throw Error('Vercel must serve the assembled application at / and /hotline');
+}
 const out='dist/preview';
 mkdirSync(out,{recursive:true});
 writeFileSync(out+'/index.html',html);
