@@ -22,7 +22,7 @@ const lapserModule=read('lapser/client.js').replace('/*SURVEY_LOGIC*/',()=>read(
   .replace('/*SURVEY_TEMPLATE*/',()=>read('lapser/template.js'));
 const hubModules={tickets:ticketPane};
 for(const name of ['schedule','shrinkage','quality','report'])hubModules[name]=read('modules/'+name+'.js').replace('/*MAIL_LINK*/',()=>mailLink);
-const source=read('index.html');
+const source=read('index.html').replace('/*SALESFORCE_MODULE*/',()=>read('modules/salesforce.js'));
 const spreadsheet=source.match(/<script id="spreadsheet" type="application\/octet-stream">[A-Za-z0-9+/=]+<\/script>/)?.[0];
 if(!spreadsheet||!source.includes('/*HUB_MODULE*/'))throw Error('Missing module inserts');
 const page = source.replace(spreadsheet,'<!--EXCEL-->').replace('<html lang="vi" data-edition="owner"','<html lang="vi" data-edition="site"');

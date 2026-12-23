@@ -797,6 +797,60 @@ button:is(.record-action,.qa-action,.management-tool)>svg,
   width:var(--action-icon);height:var(--action-icon);flex:none;fill:none;stroke:currentColor;
   stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
 }
+/* Salesforce lookup shares the workspace palette and action sizing. */
+.main.sf-mode > :is(.module-header,.module-body){display:none}
+.sf-view .module-header{position:static}
+.sf-view .mh{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;margin-bottom:.65rem}
+.sf-view .mh p{margin:.2rem 0 0;font-size:calc(.86 * var(--text-unit));line-height:1.4}
+.sf-view .mh button{color:var(--fg)}
+.sf-view .mh .row{align-items:center}
+.sf-view .mh .sf-config{width:var(--action-size);height:var(--action-size);display:grid;place-items:center;padding:0}
+.sf-view svg,.sf-blank svg{width:var(--action-icon);height:var(--action-icon);flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sf-panel,.sf-grid{border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);border-radius:.95rem}
+.sf-panel{padding:1rem}
+.sf-fields,.sf-filters,.sf-new{display:grid;gap:.8rem;grid-template-columns:repeat(4,minmax(0,1fr))}
+.sf-filters{grid-template-columns:minmax(0,2fr) minmax(0,1fr);margin-top:1rem;border-top:1px solid var(--bd);padding-top:.85rem}
+.sf-label{display:flex;flex-direction:column;min-width:0;gap:.35rem}
+.sf-label>span,.sf-label>label{font-size:calc(.89 * var(--text-unit));font-weight:700}
+.sf-label :is(input,textarea,select){padding:.55rem .7rem;color:var(--fg);font-size:calc(.92 * var(--text-unit));min-height:2.5rem}
+.sf-label textarea{resize:none;line-height:1.4;field-sizing:content;min-height:3.85rem;max-height:10rem}
+.sf-fields.has-value textarea{background:var(--tint);border-color:color-mix(in srgb,var(--ac) 45%,var(--bd))}
+.sf-query{position:relative}
+.sf-query>svg,.sf-query .sf-clear{position:absolute;top:50%;transform:translateY(-50%);color:var(--mut)}
+.sf-query>svg{left:.75rem;pointer-events:none}
+.sf-query .sf-clear{right:.2rem;display:grid;place-items:center;background:transparent;padding:.32rem;border:0}
+.sf-query input{padding-inline:2.2rem}
+.sf-choices{position:absolute;z-index:5;inset:calc(100% + .3rem) 0 auto;background:var(--card);border:1px solid var(--bd);border-radius:.75rem;box-shadow:0 .65rem 1.4rem #102a4526;max-height:min(45dvh,22rem);overflow:auto;overscroll-behavior:contain}
+.sf-choices [role=option]{display:grid;gap:.12rem;padding:.55rem .8rem;cursor:pointer;overflow-wrap:anywhere}
+.sf-choices [role=option]+[role=option]{border-top:1px solid var(--bd)}
+.sf-choices small,.sf-blank p,.sf-settings p{color:var(--mut)}
+.sf-choices [aria-selected=true],.sf-choices [role=option]:hover,.sf-grid tbody tr:is(:hover,:focus-visible,.selected){background:var(--tint)}
+.sf-choices [aria-selected=true],.sf-grid tbody tr.selected{box-shadow:inset .22rem 0 var(--ac)}
+.sf-grid{overflow:auto}
+.sf-grid table{width:100%;min-width:47rem;table-layout:fixed;border-collapse:collapse;font-size:calc(.89 * var(--text-unit));line-height:1.45}
+.sf-grid th,.sf-grid td{padding:.72rem .58rem;overflow-wrap:anywhere}
+.sf-grid th{background:var(--tint);text-align:center}
+.sf-grid th:nth-child(5){width:24%}
+.sf-grid th:nth-child(6){width:12%}
+.sf-grid td{border-top:1px solid var(--bd);white-space:pre-line}
+.sf-grid tbody tr{cursor:pointer}
+.sf-grid td:nth-child(5){font-weight:600}
+.sf-blank{text-align:center;padding:2.25rem 1rem;border:1px solid var(--bd);border-top:0;border-radius:0 0 .95rem .95rem;background:var(--card)}
+.sf-grid:has(tbody:empty){border-radius:.95rem .95rem 0 0}
+.sf-blank svg{width:2.2rem;height:2.2rem;color:var(--ac);margin-bottom:.45rem}
+.sf-blank p{font-size:calc(.9 * var(--text-unit));margin:.35rem auto;max-width:37rem}
+.sf-settings .work-body{display:grid;gap:.85rem}
+.sf-settings p{margin:0;font-size:calc(.88 * var(--text-unit))}
+.sf-settings details{background:var(--input);padding:.75rem;border:1px solid var(--bd);border-radius:var(--control-radius)}
+.sf-settings summary{cursor:pointer;font-weight:bold}
+.sf-settings details[open] summary{margin-bottom:.7rem}
+.sf-settings .row{align-items:center}
+.sf-settings .row :is(input,select){flex:1 1 10rem;min-width:0}
+.sf-settings .sf-json{font:normal .8rem/1.45 monospace;resize:vertical;min-height:8rem}
+.sf-settings .sf-new{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:.7rem}
+.sf-settings [role=alert]{color:var(--ac);font-weight:bold}
+@media(max-width:1000px){.sf-fields,.sf-settings .sf-new{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.sf-panel{padding:.7rem}.sf-filters,.sf-settings .sf-new{grid-template-columns:1fr}.sf-view .mh .row{width:100%;justify-content:space-between}.sf-fields{gap:.55rem}.sf-fields .sf-label{justify-content:space-between}.sf-settings .work-actions{flex-wrap:wrap}}
 button[hidden]{display:none!important}
 </style>
 </head>
@@ -3943,6 +3997,7 @@ function brand(){
   return wrapper;
 }
 function drawList(){
+  if(salesforceView)return;
   if(hostedFiles&&!managerAvailable){
     for(const id of ['list','cnt'])document.getElementById(id).replaceChildren();
     return;
@@ -4059,6 +4114,13 @@ function openBulkDelete(){
   };
   setCategories(cat);filter();
 }
+/*SALESFORCE_MODULE*/
+let salesforceView;
+function syncSalesforceView(){
+  const enabled=!outboundWorkspace&&norm(DATA.tabs[tab]?.l).trim().replace(/\s+/g,' ')==='tra cuu salesforce';
+  if(enabled&&typeof mountSalesforce==='function')salesforceView??=mountSalesforce(document.querySelector('main.main'));
+  else if(salesforceView){salesforceView.dispose();salesforceView=null;}
+}
 let expandedModule='';
 function resetModuleScroll(){
   const top=document.querySelector('.main').getBoundingClientRect().top;
@@ -4077,7 +4139,7 @@ function selectTab(id,focusSearch=true){
   input.value=q;input.placeholder=ui(target[2]);
   resetModuleScroll();
   drawTabs();drawCats();drawDataStatus();drawList();
-  if(focusSearch&&window.innerWidth>820)input.focus({preventScroll:true});
+  if(focusSearch&&window.innerWidth>820)(salesforceView||input).focus({preventScroll:true});
 }
 function subcategoryGroupId(id){return 'module-subcategories-'+id;}
 function selectModuleCategory(category){
@@ -4146,6 +4208,7 @@ function moduleNavButton(id){
   return h('div',{class:'module-nav','data-module':id},[button,disclosure]);
 }
 function drawTabs(){
+  syncSalesforceView();
   const nav=document.getElementById('tabs');
   const existing=new Map(Array.from(nav.children,node=>[node.dataset.module,node]));
   if(!TABS.length)document.getElementById('mt').textContent=outboundWorkspace?'Outbound Team':DATA.title;
@@ -5096,6 +5159,7 @@ function initSidebarToggle(shell,controls,onToggle){
 function drawDataStatus(){
   const status=document.getElementById('adm');
   status.replaceChildren();
+  if(salesforceView)return;
   if(canEdit&&mayManage&&managerAvailable){
     if(!isLeader){
       if(tab)status.append(adminActions([['Thêm bản ghi','add',()=>recordPanel(null,true)]]));
