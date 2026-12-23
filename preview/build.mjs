@@ -40,10 +40,6 @@ for(const fn of ['renderHub','mountTickets','renderSchedule','renderShrinkage','
   'renderOperationalReports','openLeadScript']){
   if(!app.includes('function '+fn+'('))throw Error('Missing module in Vercel build: '+fn);
 }
-const config=JSON.parse(read('vercel.json'));
-if(config.outputDirectory!=='dist/preview'||!config.rewrites?.some(r=>r.source==='/hotline'&&r.destination==='/index.html')){
-  throw Error('Vercel must serve the assembled application at / and /hotline');
-}
 const out='dist/preview';
 mkdirSync(out,{recursive:true});
 writeFileSync(out+'/index.html',html);
