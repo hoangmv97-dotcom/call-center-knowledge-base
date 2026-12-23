@@ -879,28 +879,45 @@ button:is(.record-action,.qa-action,.management-tool)>svg,
 .icon-settings-preview{margin:.5rem 0}
 .icon-settings-preview .nav-icon{background:var(--workspace-hover)}
 .icon-settings-preview .pack-demo{padding:.25rem}
-.icon-settings .symbol-bank{display:grid;grid-template-columns:repeat(10,var(--action-size));gap:.42rem;margin:.55rem 0 1rem}
-.symbol-bank button{display:grid;place-items:center;width:var(--action-size);height:var(--action-size);padding:.22rem}
+.icon-settings .symbol-bank{display:grid;grid-template-columns:repeat(auto-fit,var(--action-size));gap:.42rem;margin:.55rem 0 .35rem}
+.icon-settings .symbol-bank button{display:grid;place-items:center;width:var(--action-size);height:var(--action-size);padding:.22rem}
 .icon-settings details summary{cursor:pointer;color:var(--ac);font-weight:600}
 .icon-settings .icon-settings-actions{align-items:center;margin-top:.6rem}
 .icon-settings p.mut{font-size:calc(.83 * var(--text-unit));margin:.25rem 0}
-:is(.side,.pack-demo) .nav-icon[data-pack=light]{background:none}
+:is(.side,.pack-demo,[data-icon-field]) .nav-icon[data-pack=light]{background:none}
 .nav-icon[data-pack=light] svg{stroke-width:1.35}
-:is(.side,.pack-demo) .nav-icon[data-pack=circle]{border-radius:50%;background:none;box-shadow:inset 0 0 0 1px var(--workspace-icon)}
-:is(.side,.pack-demo) .nav-icon[data-pack=circle] svg{width:63%;height:63%}
-:is(.side,.pack-demo) .nav-icon[data-pack=square]{border-radius:.26rem;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--workspace-icon) 55%,transparent)}
+:is(.side,.pack-demo,[data-icon-field]) .nav-icon[data-pack=circle]{border-radius:50%;background:none;box-shadow:inset 0 0 0 1px var(--workspace-icon)}
+:is(.side,.pack-demo,[data-icon-field]) .nav-icon[data-pack=circle] svg{width:63%;height:63%}
+:is(.side,.pack-demo,[data-icon-field]) .nav-icon[data-pack=square]{border-radius:.26rem;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--workspace-icon) 55%,transparent)}
 .nav-icon[data-pack=square] svg{stroke-linecap:square;stroke-linejoin:miter;stroke-width:1.65}
-:is(.side,.pack-demo) .nav-icon[data-pack=duo]{background:none}
-:is(.side,.pack-demo) .nav-icon[data-pack=duo] svg{color:var(--workspace-ink);stroke-width:1.6}
+:is(.side,.pack-demo,[data-icon-field]) .nav-icon[data-pack=duo]{background:none}
+:is(.side,.pack-demo,[data-icon-field]) .nav-icon[data-pack=duo] svg{color:var(--workspace-ink);stroke-width:1.6}
 .nav-icon[data-pack=duo] svg>:first-child{fill:var(--workspace-icon);fill-opacity:.52}
-:is(.side,.pack-demo) .nav-icon[data-pack=solid]{background:#fff;border-radius:.55rem}
-:is(.side,.pack-demo) .nav-icon[data-pack=solid] svg{color:var(--workspace-surface);stroke-width:2.3}
-:is(.side,.pack-demo) .nav-icon[data-pack=pastel]{border-radius:50%;background:var(--icon-wash,#d9eaff)}
-:is(.side,.pack-demo) .nav-icon[data-pack=pastel] svg{color:#163f58;width:68%;height:68%}
+:is(.side,.pack-demo,[data-icon-field]) .nav-icon[data-pack=solid]{background:#fff;border-radius:.55rem}
+:is(.side,.pack-demo,[data-icon-field]) .nav-icon[data-pack=solid] svg{color:var(--workspace-surface);stroke-width:2.3}
+:is(.side,.pack-demo,[data-icon-field]) .nav-icon[data-pack=pastel]{border-radius:50%;background:var(--icon-wash,#d9eaff)}
+:is(.side,.pack-demo,[data-icon-field]) .nav-icon[data-pack=pastel] svg{color:#163f58;width:68%;height:68%}
 @container(max-width:36rem){.icon-packs{grid-template-columns:repeat(2,minmax(0,1fr))}.pack-demo{gap:.15rem}}
-@container(max-width:30rem){.icon-settings .symbol-bank{grid-template-columns:repeat(5,var(--action-size))}}
-@container(max-width:17rem){.icon-packs{grid-template-columns:1fr}.icon-settings .symbol-bank{grid-template-columns:repeat(auto-fit,var(--action-size))}}
+@container(max-width:17rem){.icon-packs{grid-template-columns:1fr}}
 .nav-icon .picked-symbol+svg{display:none}
+.icon-targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.7rem}
+.icon-targets label{min-width:0;margin:0}
+.icon-targets label[hidden]{display:none}
+.icon-targets select{width:100%;min-width:0}
+.icon-settings .icon-settings-actions:empty{display:none}
+.symbol-library{margin-top:.8rem;border-block:1px solid var(--bd);padding:.7rem 0;margin-bottom:.8rem}
+.symbol-title,.symbol-groups{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem}
+.symbol-title{justify-content:space-between}
+.symbol-title input{width:min(100%,17rem);padding:.4rem .6rem}
+.symbol-groups{margin:.6rem 0}
+.symbol-groups button{font-size:.92em;padding:.32rem .62rem}
+.icon-settings-actions button>svg{width:var(--action-icon);height:var(--action-icon);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.icon-settings .symbol-bank svg{width:calc(.59 * var(--action-size));height:calc(.59 * var(--action-size))}
+.field-symbol.nav-icon{display:inline-grid;place-items:center;vertical-align:middle;width:1.45em;height:1.45em;margin-inline-end:.42em;line-height:1;background:var(--workspace-surface);color:var(--workspace-icon);border-radius:.38em}
+.field-symbol.nav-icon svg,.field-symbol.nav-icon img{width:76%;height:76%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.field-symbol.nav-icon[data-pack=light]{color:var(--ac)}
+.field-symbol.nav-icon[data-pack=circle]{color:var(--ac);box-shadow:inset 0 0 0 1px currentColor}
+[data-icon-field] .field-symbol.nav-icon[data-pack=duo]{background:var(--workspace-surface)}
 button[hidden]{display:none!important}
 </style>
 </head>
@@ -975,6 +992,57 @@ const iconLibrary=new Map([
   ['ticket',['Ticket','<path d="M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6V5Z"/><path d="M15 6v2m0 3v2m0 3v2"/>']],
   ['mail',['Email',actionIcons.mail]],['edit',['Chỉnh sửa',actionIcons.edit]],['table',['Bảng',actionIcons.fields]],['gear',['Cài đặt',gearIcon]]
 ]);
+// Only these built-in paths are rendered. Preferences keep stable names, never SVG.
+const symbolGroups=[
+  ['Liên hệ','Contact','headset phone chat mail team user contacts mic video message'],
+  ['Nghiệp vụ','Operations','home folder list gear edit table ticket check search pin'],
+  ['Sản phẩm','Products','package tag cup gift cart shop bottle heart star bag'],
+  ['Báo cáo','Reports','report cloud clock date pie trend target speed layers calc'],
+  ['Tài liệu','Resources','book file archive bookmark link clip photo copy download upload'],
+  ['Tiện ích','Tools','bell globe map location lock key flag lightbulb settings help']
+];
+for(const [id,label,en,path] of [
+  ['user','Khách hàng','Customer','M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-1a8 6 0 0 1 16 0v1'],
+  ['contacts','Danh bạ','Contacts','M5 3h15v18H5zM3 7h4m-4 5h4m-4 5h4M15 9a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm-6 8a4 4 0 0 1 8 0'],
+  ['mic','Ghi âm','Recording','M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 10v1a7 7 0 0 0 14 0v-1m-7 8v4m-4 0h8'],
+  ['video','Cuộc gọi video','Video call','M3 6h12v12H3zM15 10l6-4v12l-6-4'],
+  ['message','Tin nhắn','Message','M3 4h18v13H9l-6 4zM8 11h.1m3.9 0h.1m3.9 0h.1'],
+  ['search','Tìm kiếm','Search','M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6'],
+  ['pin','Ghim','Pin','M14 3l7 7-4 1-4 5v4L4 11h4l5-4zM9 15l-6 6'],
+  ['gift','Quà tặng','Gift','M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C2 8 6-3 12 8c6-11 10 0 0 0Z'],
+  ['cart','Giỏ hàng','Cart','M2 4h3l3 12h10l3-9H6M10 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm9 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z'],
+  ['shop','Cửa hàng','Store','M3 10l2-7h14l2 7q-3 5-6 0-3 5-6 0-3 5-6 0ZM5 12v9h14v-9M10 21v-6h4v6'],
+  ['bottle','Chai sữa','Milk bottle','M9 3h6v5l3 4v9H6v-9l3-4zM9 6h6M6 14h12'],
+  ['heart','Chăm sóc','Care','M12 21 4 13C-2 6 7 0 12 7c5-7 14-1 8 6Z'],
+  ['star','Đánh giá','Rating','M12 2l3 6.5 7 1-5 5 1 7-6-3.5-6 3.5 1-7-5-5 7-1Z'],
+  ['bag','Đơn hàng','Order','M5 7h14l2 14H3zM9 10V6a3 3 0 0 1 6 0v4'],
+  ['pie','Tỷ trọng','Pie chart','M10 3a9 9 0 1 0 11 11H10ZM14 2v8h8a9 9 0 0 0-8-8Z'],
+  ['trend','Xu hướng','Trend','M3 18l7-7 4 4 7-9M15 6h6v6'],
+  ['target','Mục tiêu','Target','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 12h.1'],
+  ['speed','Hiệu suất','Performance','M4 18a9 9 0 1 1 16 0ZM12 15l5-6M6 13h1m5-7v1'],
+  ['layers','Phân nhóm','Layers','M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'],
+  ['calc','Máy tính','Calculator','M5 2h14v20H5zM8 6h8v3H8zM9 13h.1m3 0h.1m3 0h.1M9 17h.1m3 0h.1m3 0h.1'],
+  ['book','Kiến thức','Knowledge','M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14'],
+  ['file','Văn bản','Document','M5 2h9l5 5v15H5zM14 2v6h5M9 12h6m-6 4h6'],
+  ['archive','Lưu trữ','Archive','M3 4h18v5H3zM5 9v11h14V9m-9 4h4'],
+  ['bookmark','Đánh dấu','Bookmark','M6 3h12v18l-6-4-6 4Z'],
+  ['link','Liên kết','Link','M10 13a5 5 0 0 1 0-7l2-2a5 5 0 1 1 7 7l-2 2m-7-2-2 2m6-2a5 5 0 0 1 0 7l-2 2a5 5 0 0 1-7-7l2-2'],
+  ['clip','Đính kèm','Attachment','M20 11l-9 9a6 6 0 1 1-8-9l9-8a4 4 0 1 1 6 6l-9 8a2 2 0 1 1-3-3l8-7'],
+  ['photo','Hình ảnh','Image','M3 4h18v16H3zM3 17l5-5 4 4 5-6 4 5M10 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z'],
+  ['copy','Sao chép','Copy','M8 8h13v13H8zM3 16V3h13'],
+  ['download','Tải xuống','Download','M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5'],
+  ['upload','Tải lên','Upload','M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5'],
+  ['bell','Thông báo','Notification','M4 17l2-4V9a6 6 0 0 1 12 0v4l2 4zM10 20q2 3 4 0'],
+  ['globe','Website','Website','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM3 12h18M12 3q-8 9 0 18 8-9 0-18'],
+  ['map','Khu vực','Region','M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15'],
+  ['location','Địa chỉ','Address','M19 10q0 5-7 12-7-7-7-12a7 7 0 1 1 14 0ZM14 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z'],
+  ['lock','Bảo mật','Security','M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3m-4 4v3'],
+  ['key','Phân quyền','Permissions','M14 14a6 6 0 1 0-4-4l-8 8v4h4v-3h3v-2zM16 8h.1'],
+  ['flag','Ưu tiên','Priority','M5 22V4q4-3 8 0t8 0v10q-4 3-8 0t-8 0'],
+  ['lightbulb','Ý tưởng','Idea','M9 17q0-2-2-4a7 7 0 1 1 10 0q-2 2-2 4zM10 21h4'],
+  ['settings','Tùy chỉnh','Adjust','M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 0 1 4 0Zm6 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z'],
+  ['help','Hỗ trợ','Help','M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9 9a3 3 0 1 1 4 3q-1 0-1 2m0 3h.1']
+])iconLibrary.set(id,[label,'<path d="'+path+'"/>',en]);
 function validIcon(value){
   return typeof value==='string'&&value.startsWith('symbol:')&&iconLibrary.has(value.slice(7))?value:iconImageUrl(value);
 }
@@ -1681,6 +1749,9 @@ const dictionary=/* UI_DICTIONARY */{
   "Trong Quản trị dữ liệu, mở Quản lý trường, chọn mục rồi thêm hoặc sửa trường. Giá trị mặc định tự điền cho bản ghi mới. Mở Import Data để ghép cột, chọn khóa đối chiếu và xem trước trước khi nhập.": "In Data management, open Manage fields, select a module and add or edit fields. Defaults fill new records automatically. Open Import Data to map columns, select a matching key and preview records before importing."
 };
 Object.assign(dictionary,{
+  'Thư viện icon':'Icon library','Tìm icon…':'Search icons…','Không tìm thấy icon phù hợp.':'No icons found.',
+  'Vị trí icon':'Icon position','Icon trên thanh bên':'Sidebar icon','Không có icon':'No icon',
+  'Trường mới được lưu chung. Icon được lưu riêng trên trình duyệt.':'New fields are shared. Icons are saved in this browser.',
   'Bộ biểu tượng':'Icon packs','Mặc định':'Default','Nét mảnh':'Thin lines','Vòng tròn':'Circle','Khung vuông':'Square',
   'Hai tông':'Two-tone','Nền trắng':'White background','Chọn biểu tượng':'Choose an icon','Dùng ảnh riêng':'Custom image',
   'Áp dụng cho toàn bộ thanh bên trên trình duyệt này. Bấm Lưu để giữ thay đổi.':'Applies to all sidebars in this browser. Select Save to keep your changes.',
@@ -1910,6 +1981,7 @@ function applyPrefs(config){
   currentPrefs={...config};const doc=document.documentElement;
   doc.lang=config.language;
   for(const slot of document.querySelectorAll('.side .nav-icon'))slot.dataset.pack=config.iconPack;
+  for(const node of document.querySelectorAll('[data-icon-field]'))decorateField(node,node.dataset.iconField);
   const homeSlot=document.querySelector('#hub-home .nav-icon');
   if(homeSlot)showNavIcon(homeSlot,config.icons.home);
   doc.dataset.mode=displayMode(config.mode);
@@ -2959,9 +3031,9 @@ function imageReference(value){
   if(/^[^:\\?#]+\.(?:png|jpe?g|gif|webp|avif)$/i.test(value)&&value.split('/').every(part=>part&&part!=='.'&&part!=='..'))return (value.includes('/')?'':'images/')+value.split('/').map(encodeURIComponent).join('/');
   return '';
 }
-function openFieldSettings(adding=false,deleting=false){
+function openFieldSettings(adding=false,deleting=false,initial=tab,afterAdd){
   if(!canEdit||!tab)return;
-  const m=modal(ui(deleting?'Xóa trường':'Quản lý trường')),scope=scopeSelect(),table=h('div',{class:'table-scroll'});
+  const m=modal(ui(deleting?'Xóa trường':'Quản lý trường')),scope=scopeSelect(false,TABS,initial),table=h('div',{class:'table-scroll'});
   m.body.append(labeled(ui('Module'),scope),table);
   function draw(){
     table.replaceChildren();const grid=h('table',{class:'x-table'}),head=h('tr');
@@ -3019,9 +3091,15 @@ function openFieldSettings(adding=false,deleting=false){
         if(old&&old.type!==cfg.type&&DATA.items.some(it=>it.tab===scope.value&&rawField(it,f.key)!=null)&&!confirm(ui('Đổi kiểu trường? Giá trị đang lưu được giữ nguyên cho đến khi bạn chỉnh sửa.')))return;
         if(f.system){const parent=DATA.tabs[scope.value];(parent.fieldOptions||={})[f.key]=cfg;}
         else{DATA.fields||={};const defs=customFields(scope.value);DATA.fields[scope.value]=old?defs.map(v=>v.key===f.key?cfg:v):[...defs,cfg];}
-        if(await save()){e.node.close();draw();}
+        if(await save()){
+          e.node.close();
+          if(afterAdd&&!old){m.node.close();afterAdd(cfg.key);}
+          else draw();
+        }
       }catch(err){error.textContent=err.message;}
-    }}));name.focus();
+    }}));
+    if(afterAdd)e.node.addEventListener('close',()=>m.node.close(),{once:true});
+    name.focus();
   }
   scope.onchange=draw;m.footer.append(h('button',{text:ui('Đóng'),onclick:()=>m.node.close()}),h('button',{class:'p',text:ui('Thêm trường'),onclick:()=>edit(null)}));draw();if(adding===true)edit(null);
 }
@@ -3108,7 +3186,7 @@ function recordPanel(original,edit=false,session=null){
       content=fields.find(spec=>spec.token==='record:desc'&&valueOf(spec))||
         fields.find(spec=>spec.extra&&norm(spec.label).trim()==='noi dung'&&spec.meta?.type!=='image'&&valueOf(spec));
       body.append(h('section',{class:'panel-field script-content'},[
-        h('strong',{text:ui('Nội dung')}),
+        decorateField(h('strong',{text:ui('Nội dung')}),iconFieldKey('module:'+draft.tab,content?.key||'desc')),
         h('div',{class:'panel-value',text:content?valueOf(content):ui('Chưa có nội dung kịch bản.')})
       ]));
       more=h('details',{},[h('summary',{text:ui('Thông tin khác')})]);
@@ -3118,7 +3196,7 @@ function recordPanel(original,edit=false,session=null){
       if(reader&&(spec===content||spec.token==='record:title'||!valueText(value).trim()))continue;
       const row=h('div',{class:'panel-field'});
       if(!edit){
-        row.append(h('strong',{text:spec.label}));
+        row.append(decorateField(h('strong',{text:spec.label}),iconFieldKey('module:'+draft.tab,spec.key)));
         const gallery=spec.key==='img'&&!spec.extra;
         const image=gallery?imageSource(draft):spec.meta?.type==='image'&&imageReference(value);
         if(image){
@@ -3136,7 +3214,7 @@ function recordPanel(original,edit=false,session=null){
         if(!usesSchema)control.value=valueText(value)||(spec.key==='tab'?'nv':'');
         if((session||!isLeader)&&spec.key==='id'&&!spec.extra)control.readOnly=true;
         control.dataset.field=spec.key;inputs.set(spec.token,{control,spec,typed,usesSchema,initial:JSON.stringify(readTyped(control))});
-        const label=labeled(spec.label,control);row.append(label);
+        const label=labeled(spec.label,control);decorateField(label.firstElementChild,iconFieldKey('module:'+draft.tab,spec.key));row.append(label);
         if(spec.key==='cat'&&!spec.extra&&control.tagName==='INPUT'){
           const names=new Set(moduleSubcategories(draft.tab,source()));
           for(const item of source().items)if(item.tab===draft.tab&&item.cat)names.add(item.cat);
@@ -4654,9 +4732,11 @@ function formFieldInputs(config,record,moduleId){
   return (config?.formFields||[]).map(field=>{
     const {id,name,type}=field;
     const value=record?record.formValues?.[id]??'':field.value||'';
-    if(type==='image')return {id,...imageFieldControl(moduleId,name,value)};
-    const input=customFieldControl(field,value,1000);
-    return {id,node:labeled(name,input),read:()=>input.value.trim()};
+    const control=type==='image'?imageFieldControl(moduleId,name,value):null;
+    const input=control?null:customFieldControl(field,value,1000);
+    const result=control||{node:labeled(name,input),read:()=>input.value.trim()};
+    decorateField(control?result.node.querySelector('label span'):result.node.firstElementChild,iconFieldKey('hub:'+moduleId,id));
+    return {id,...result};
   });
 }
 function formFieldDetails(config,record){
@@ -4682,8 +4762,8 @@ function workspaceSearch(label,action){
 }
 function moduleStructure(module,query=''){
   if(!module||module.hidden||!(module.fields?.length||module.children?.length))return null;
-  const display=fields=>fields?.length?h('dl',{},fields.map(({name,value,type})=>h('div',{},[
-    h('dt',{text:name}),h('dd',{},[formFieldValue(module.id,name,value,type)])
+  const display=fields=>fields?.length?h('dl',{},fields.map(({id,name,value,type})=>h('div',{},[
+    decorateField(h('dt',{text:name}),iconFieldKey('hub:'+module.id,id)),h('dd',{},[formFieldValue(module.id,name,value,type)])
   ]))):null;
   const matching=fields=>(fields||[]).filter(({name,value,type})=>norm(name+' '+(type==='image'?'':value)).includes(query));
   const fields=matching(module.fields);
@@ -4837,9 +4917,19 @@ function renderHub(section){
     const preview=config=>{applyPrefs(config);refreshHubIcons();};
     if(kind==='theme')renderAppearance(panel.body,draft,()=>preview(draft));
     else if(kind==='icons'){
-      const slots=modules().map(([id,label,icon])=>['hub:'+id,label,icon]);
-      slots.push(['settings','Setting',gearIcon]);
-      panel.body.append(iconSettings(draft,()=>preview(draft),slots));
+      panel.body.append(iconSettings(draft,()=>preview(draft),{
+        slots:()=>modules().map(([id,label,icon])=>['hub:'+id,label,icon]),
+        initial:'hub:'+section,
+        eligible:()=>true,
+        fields:id=>{
+          const config=fields.find(module=>module.id===id);
+          const rows=(list,prefix='')=>(list||[]).map(field=>[field.id,prefix+field.name]);
+          return [...rows(config?.fields),...rows(config?.formFields,ui('Trường Biểu Mẫu')+' · '),
+            ...(config?.children||[]).flatMap(child=>rows(child.fields,child.name+' · '))];
+        },
+        canAdd:isLeader,
+        add:(id,done)=>manageFields(id,false,'','add',done)
+      }));
     }else{
       const locale=h('select',{},languageOptions.map(([value,label])=>h('option',{value,text:label})));
       locale.value=draft.language;
@@ -4859,7 +4949,7 @@ function renderHub(section){
         }catch{alert(ui('Không lưu được cài đặt trong trình duyệt này.'));}
       }}));
   }
-  async function manageFields(preferred,focusForm=false,fieldKey='',action=''){
+  async function manageFields(preferred,focusForm=false,fieldKey='',action='',afterAdd){
     if(!isLeader)return;
     const panel=modal(ui('Quản Lý Module'));
     panel.body.classList.add('hub-fields');
@@ -5128,7 +5218,7 @@ function renderHub(section){
             if(fields.some(entry=>entry!==field&&entry.name.trim().toLocaleLowerCase('vi')===next.name.toLocaleLowerCase('vi')))throw Error(ui('Tên mục chưa hợp lệ hoặc bị trùng.'));
             if(field)fields.splice(fields.indexOf(field),1,next);
             else fields.push(next);
-            dialog.node.close();drawFields();if(action)await saveEditor();
+            dialog.node.close();drawFields();if(action)await saveEditor(next.id);
           }catch(err){error.textContent=err.message;}
           finally{saving=false;dialog.node.inert=false;}
         }));
@@ -5160,7 +5250,7 @@ function renderHub(section){
       const names=nodes.map(item=>item.name.trim().normalize('NFC').toLocaleLowerCase('vi'));
       return names.every(Boolean)&&names.length===new Set(names).size;
     }
-    async function saveEditor(){
+    async function saveEditor(addedId){
       if(!validNames(draft)||draft.some(module=>!validNames(module.children)||!validNames(module.fields)||!validNames(module.formFields)||!validNames(module.leaveTypes||[])||!validNames(module.leaveTeams||[])||!validNames(module.scheduleTeams||[])||
         module.children.some(child=>!validNames(child.fields)))){
         error.textContent=ui('Tên mục chưa hợp lệ hoặc bị trùng.');return;
@@ -5184,6 +5274,7 @@ function renderHub(section){
         panel.node.close();
         if(section&&!modules().some(([id])=>id===section)){location.replace('/');return;}
         draw();
+        if(afterAdd)afterAdd(addedId);
       }catch(err){error.textContent=err.message;}
       finally{panel.node.inert=false;}
     }
@@ -5490,16 +5581,112 @@ document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
   if(!preferenceMenu.hidden){closePrefsMenu();gear.focus();}
 });
-function iconSettings(draft,apply,customSlots){
-  const slots=customSlots??[...TABS.map(([id,label])=>['module:'+id,moduleText(id,label),defaultModuleIcon(id,label)]),
-    ['settings','Setting',gearIcon]];
-  if(hostedEdition)slots.unshift(['home',ui('Tổng Quan Vận Hành'),homeGlyph]);
-  const select=h('select',{},slots.map(([value,text])=>h('option',{value,text})));
+function iconFieldKey(module,key){
+  return 'field:'+module+':'+key;
+}
+function decorateField(node,key){
+  node.dataset.iconField=key;
+  const url=currentPrefs.icons[key];
+  node.querySelector('.field-symbol')?.remove();
+  if(url){
+    const glyph=navIcon('',currentPrefs.iconPack);
+    glyph.classList.add('field-symbol');
+    showNavIcon(glyph,url);
+    node.prepend(glyph);
+  }
+  return node;
+}
+function libraryPicker(onPick){
+  const bank=h('div',{class:'symbol-bank',role:'group','aria-label':ui('Chọn biểu tượng')});
+  const groups=h('div',{class:'symbol-groups',role:'group','aria-label':ui('Thư viện icon')});
+  const search=h('input',{type:'search',placeholder:ui('Tìm icon…'),'aria-label':ui('Tìm icon…')});
+  const empty=h('p',{class:'mut',role:'status',text:ui('Không tìm thấy icon phù hợp.')});
+  let active=0,selected='';
+  function draw(){
+    const query=norm(search.value.trim());
+    bank.replaceChildren();
+    for(const [i,[vn,en,ids]] of symbolGroups.entries()){
+      groups.children[i].setAttribute('aria-pressed',!query&&i===active);
+      if(!query&&i!==active)continue;
+      for(const id of ids.split(' ')){
+        const [name,markup,english]=iconLibrary.get(id);
+        const translated=english||dictionary[name]||name;
+        if(query&&!norm([vn,en,id,name,translated].join(' ')).includes(query))continue;
+        const label=ui('Chọn')+' '+(currentPrefs.language==='en'?translated:name);
+        bank.append(h('button',{type:'button',class:'symbol-choice',title:label,'aria-label':label,'data-symbol':id,
+          'aria-pressed':selected==='symbol:'+id,onclick:()=>onPick('symbol:'+id)},[toolIcon(markup)]));
+      }
+    }
+    empty.hidden=bank.childElementCount!==0;
+  }
+  for(const [i,[vn,en]] of symbolGroups.entries()){
+    groups.append(h('button',{type:'button',text:currentPrefs.language==='en'?en:vn,onclick:()=>{
+      active=i;search.value='';draw();
+    }}));
+  }
+  search.oninput=draw;
+  search.onkeydown=event=>{if(event.key==='Enter')event.preventDefault();};
+  return {node:h('div',{class:'symbol-library'},[h('div',{class:'symbol-title'},[
+    h('strong',{text:ui('Thư viện icon')}),search]),groups,bank,empty]),
+    update(value,reveal){
+      selected=value||'';
+      if(reveal){
+        search.value='';
+        const index=symbolGroups.findIndex(([, ,ids])=>ids.split(' ').includes(selected.slice(7)));
+        if(index>=0)active=index;
+        draw();
+      }else for(const btn of bank.children)btn.setAttribute('aria-pressed',selected==='symbol:'+btn.dataset.symbol);
+    }
+  };
+}
+function recordIconTargets(){
+  return {
+    slots:()=>TABS.map(([id,label])=>['module:'+id,moduleText(id,label),defaultModuleIcon(id,label)]),
+    initial:'module:'+tab,
+    eligible:id=>outboundWorkspace||norm(DATA.tabs[id]?.l).trim().replace(/\s+/g,' ')!=='tra cuu salesforce',
+    fields:id=>schemaList(id).filter(f=>f.visible!==false&&f.key!=='attachments').map(f=>[f.key,fieldLabel(f,id)]),
+    canAdd:isLeader&&canEdit&&managerAvailable,
+    add:(id,done)=>openFieldSettings(true,false,id,done),
+    addParent:done=>editParent(DATA,null,async(change,key)=>{
+      const next=structuredClone(DATA);change(next);DATA=validateDataset(next);
+      if(!await save())return false;
+      done('module:'+key);
+    })
+  };
+}
+function iconSettings(draft,apply,source=recordIconTargets()){
+  let slots;
+  const select=h('select',{'aria-label':ui('Mục cần đổi icon')}),target=h('select',{'aria-label':ui('Vị trí icon')});
+  const targetLabel=labeled(ui('Vị trí icon'),target);
+  const moduleId=()=>select.value.slice(select.value.indexOf(':')+1);
+  const addField=h('button',{type:'button',onclick:()=>{
+    const id=moduleId();
+    source.add(id,key=>fill(select.value,iconFieldKey(select.value,key)));
+  }},[toolIcon(actionIcons.add),h('span',{text:ui('Thêm trường')})]);
+  const addParent=source.addParent?h('button',{type:'button',onclick:()=>source.addParent(fill)},[
+    toolIcon(actionIcons.add),h('span',{text:ui('Thêm trường lớn')})]):null;
+  function fill(preferred,fieldKey){
+    slots=[...source.slots(),['settings','Setting',gearIcon]];
+    if(hostedEdition)slots.unshift(['home',ui('Tổng Quan Vận Hành'),homeGlyph]);
+    select.replaceChildren(...slots.map(([value,text])=>h('option',{value,text})));
+    if(slots.some(([key])=>key===preferred))select.value=preferred;
+    showFields(fieldKey);
+  }
+  function showFields(fieldKey){
+    const eligible=select.value.includes(':')&&source.eligible(moduleId());
+    const entries=eligible?source.fields(moduleId()):[];
+    target.replaceChildren(h('option',{value:select.value,text:ui('Icon trên thanh bên')}),
+      ...entries.map(([id,text])=>h('option',{value:iconFieldKey(select.value,id),text})));
+    targetLabel.hidden=entries.length===0;
+    addField.hidden=!eligible;
+    if(fieldKey&&Array.from(target.options).some(option=>option.value===fieldKey))target.value=fieldKey;
+    showSlot(true);
+  }
   const field=h('input',{type:'url',placeholder:'https://',maxlength:2048});
   const preview=h('div',{class:'icon-settings-preview'});
   const status=h('p',{role:'status'});
   const reset=h('button',{type:'button',text:ui('Dùng icon mặc định'),onclick:()=>{
-    delete draft.icons[select.value];
+    delete draft.icons[target.value];
     apply();
     showSlot();
     status.textContent=ui('Đã chọn icon mặc định. Bấm Lưu để giữ thay đổi.');
@@ -5513,18 +5700,14 @@ function iconSettings(draft,apply,customSlots){
       showSlot();
     }},[h('span',{class:'pack-demo'},[homeGlyph,ICON.nv,gearIcon].map(icon=>navIcon(icon,id))),h('span',{text:ui(label)})]));
   }
-  const bank=h('div',{class:'symbol-bank',role:'group','aria-label':ui('Chọn biểu tượng')});
-  for(const [id,[name,markup]] of iconLibrary){
-    const label=ui('Chọn')+' '+ui(name);
-    bank.append(h('button',{type:'button',title:label,'aria-label':label,'data-symbol':id,onclick:()=>{
-      draft.icons[select.value]='symbol:'+id;
-      apply();
-      showSlot();
-    }},[toolIcon(markup)]));
-  }
+  const picker=libraryPicker(value=>{
+    draft.icons[target.value]=value;
+    apply();
+    showSlot();
+  });
   const form=h('form',{class:'icon-settings',novalidate:'',onsubmit:async event=>{
     event.preventDefault();
-    const raw=field.value.trim(),key=select.value,url=iconImageUrl(raw);
+    const raw=field.value.trim(),key=target.value,url=iconImageUrl(raw);
     if(!url){status.textContent=ui('Hãy nhập link ảnh trực tiếp bắt đầu bằng https://.');field.focus();return;}
     const check=++pending;
     submit.disabled=true;
@@ -5544,28 +5727,40 @@ function iconSettings(draft,apply,customSlots){
   }},[
     h('strong',{text:ui('Bộ biểu tượng')}),
     h('p',{class:'mut',text:ui('Áp dụng cho toàn bộ thanh bên trên trình duyệt này. Bấm Lưu để giữ thay đổi.')}),packs,
-    labeled(ui('Mục cần đổi icon'),select),preview,bank,
+    h('div',{class:'icon-targets'},[labeled(ui('Mục cần đổi icon'),select),targetLabel]),
+    source.canAdd?h('div',{class:'icon-settings-actions'},[addField,addParent]):null,
+    source.canAdd?h('p',{class:'mut',text:ui('Trường mới được lưu chung. Icon được lưu riêng trên trình duyệt.')}):null,
+    preview,picker.node,
     h('details',{},[h('summary',{text:ui('Dùng ảnh riêng')}),labeled(ui('Link ảnh trực tiếp (HTTPS)'),field),
       h('div',{class:'icon-settings-actions'},[submit])]),
     h('div',{class:'icon-settings-actions'},[reset]),status
   ]);
   let pending=0;
-  function showSlot(){
+  function showSlot(reveal=false){
     ++pending;
     submit.disabled=false;
-    const url=draft.icons[select.value];
+    const url=draft.icons[target.value];
     field.value=iconImageUrl(url);
     for(const button of packs.children)button.setAttribute('aria-pressed',button.dataset.pack===draft.iconPack);
-    for(const button of bank.children)button.setAttribute('aria-pressed',url==='symbol:'+button.dataset.symbol);
+    picker.update(url,reveal);
     reset.disabled=!url;
     status.textContent='';
-    const slot=navIcon(slots[select.selectedIndex][2],draft.iconPack);
-    showNavIcon(slot,url);
-    preview.replaceChildren(h('span',{class:'pack-demo'},[slot]),h('span',{text:select.selectedOptions[0].textContent}));
+    const isField=target.value!==select.value;
+    const label=h('span',{text:(isField?target:select).selectedOptions[0].textContent});
+    if(isField){
+      const glyph=navIcon('',draft.iconPack);
+      showNavIcon(glyph,url);
+      preview.replaceChildren(url?h('span',{class:'pack-demo'},[glyph]):h('small',{text:ui('Không có icon')}),label);
+    }else{
+      const slot=navIcon(slots[select.selectedIndex][2],draft.iconPack);
+      showNavIcon(slot,url);
+      preview.replaceChildren(h('span',{class:'pack-demo'},[slot]),label);
+    }
   }
-  select.onchange=showSlot;
+  select.onchange=()=>showFields();
+  target.onchange=()=>showSlot(true);
   field.oninput=()=>{++pending;submit.disabled=false;status.textContent='';};
-  showSlot();
+  fill(source.initial);
   return form;
 }
 function displaySizeSettings(draft,apply){
