@@ -233,6 +233,19 @@ button{font-size:calc(.96 * var(--text-unit))}
 .record-summary .badge{justify-self:start;margin:0;overflow-wrap:anywhere}
 .record-panel .panel-field,.record-panel .attachments{padding:.7rem .8rem;border:1px solid var(--bd);border-radius:.7rem;background:var(--card)}
 .record-panel .panel-field>strong{margin-block-end:.25rem}
+.record-panel.script-reader[open]{display:flex;flex-direction:column;overflow:hidden}
+.script-reader .panel-head{flex:none;flex-wrap:nowrap}
+.script-reader .layer-title{flex:1;min-width:0}
+.script-reader .layer-title h2{max-height:18dvh;overflow:auto}
+.script-reader .panel-body{display:flex;flex-direction:column;gap:.75rem;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:1rem}
+.script-reader .script-content{flex:1 0 auto;margin:0;min-height:min(45dvh,22rem);padding:clamp(.85rem,2vw,1.5rem)}
+.script-reader .script-content .panel-value{font-size:calc(1.13 * var(--text-unit));line-height:1.7;overflow-wrap:anywhere}
+.script-reader .script-content>strong{color:var(--ac);margin-bottom:.6rem}
+.script-reader details{flex:none}
+.script-reader summary{cursor:pointer;color:var(--ac);font-weight:600;padding:.4rem .12rem}
+.script-reader .attachments{flex:none;margin-block:0}
+@media(max-width:620px){.script-reader .panel-body{padding:.65rem}.script-reader .script-content .panel-value{font-size:var(--text-unit)}}
+
 .panel-image-button{display:block;background:transparent;border:0;padding:0;max-width:100%;cursor:zoom-in}
 .record-panel{height:var(--layer-height);padding:0;border:0;box-shadow:var(--sh)}.record-panel::backdrop{background:#102a455e}.panel-head,.panel-actions{position:sticky;background:white;padding:.8rem 1rem;align-items:center;display:flex;gap:.5rem;z-index:1;flex-wrap:wrap}.panel-head{top:0;border-bottom:1px solid var(--bd);justify-content:space-between}.panel-actions{bottom:0;border-top:1px solid var(--bd)}.panel-body{padding:.35rem 1rem}.panel-field{margin:.6rem 0;overflow-wrap:anywhere}.panel-field strong,.panel-field label>span{display:block;color:var(--mut);font-size:calc(.85 * var(--text-unit))}.panel-value{white-space:pre-wrap}.image-preview{display:grid;grid-template-columns:5rem minmax(0,1fr);gap:1rem;align-items:center;margin:.6rem 0}.image-preview img{width:5rem;height:5rem;object-fit:contain;background:var(--bg);border-radius:.4rem}.panel-image{max-width:100%;max-height:14rem}.import-errors{white-space:pre-wrap;overflow:auto;max-height:15rem;color:#963b25}.panel-error{color:#963b25;margin:0 1rem}.mini{font-size:calc(.78 * var(--text-unit));padding:.18rem .45rem;margin:.2rem .3rem 0 0}.panel-new{margin:.8rem 0}
 .hier-dialog,.hier-editor{color:var(--fg);background:white;border:1px solid var(--bd);padding:0;box-shadow:0 .8rem 2.5rem #08274640}
@@ -855,6 +868,39 @@ button:is(.record-action,.qa-action,.management-tool)>svg,
 .sf-settings [role=alert]{color:var(--ac);font-weight:bold}
 @media(max-width:1000px){.sf-fields,.sf-settings .sf-new{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.sf-panel{padding:.7rem}.sf-filters{grid-template-columns:minmax(0,1fr) auto;gap:.55rem}.sf-filters>label{grid-column:1/-1}.sf-settings .sf-new{grid-template-columns:1fr}.sf-fields{gap:.55rem}.sf-fields .sf-label{justify-content:space-between}.sf-settings .work-actions{flex-wrap:wrap}}
+/* Style packs retain the selected symbol or image for each navigation item. */
+.icon-settings{container-type:inline-size}
+.icon-packs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;margin:.55rem 0 1rem}
+.icon-packs .pack-choice{display:grid;gap:.35rem;padding:.32rem;text-align:center;font-size:calc(.85 * var(--text-unit));background:var(--card)}
+.icon-settings button[aria-pressed=true]{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac);color:var(--ac);background:var(--tint)}
+.pack-demo{display:flex;justify-content:center;align-items:center;gap:.33rem;background:var(--workspace-surface);padding:.4rem;border-radius:.55rem}
+.pack-demo .nav-icon,.icon-settings-preview .nav-icon{box-sizing:border-box;width:1.85rem;height:1.85rem;padding:0;display:inline-grid;place-items:center;border:0;border-radius:.52rem;background:var(--workspace-hover);color:var(--workspace-icon)}
+.pack-demo svg,.symbol-bank svg{width:1.2rem;height:1.2rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon-settings-preview{margin:.5rem 0}
+.icon-settings-preview .nav-icon{background:var(--workspace-hover)}
+.icon-settings-preview .pack-demo{padding:.25rem}
+.icon-settings .symbol-bank{display:grid;grid-template-columns:repeat(10,var(--action-size));gap:.42rem;margin:.55rem 0 1rem}
+.symbol-bank button{display:grid;place-items:center;width:var(--action-size);height:var(--action-size);padding:.22rem}
+.icon-settings details summary{cursor:pointer;color:var(--ac);font-weight:600}
+.icon-settings .icon-settings-actions{align-items:center;margin-top:.6rem}
+.icon-settings p.mut{font-size:calc(.83 * var(--text-unit));margin:.25rem 0}
+:is(.side,.pack-demo) .nav-icon[data-pack=light]{background:none}
+.nav-icon[data-pack=light] svg{stroke-width:1.35}
+:is(.side,.pack-demo) .nav-icon[data-pack=circle]{border-radius:50%;background:none;box-shadow:inset 0 0 0 1px var(--workspace-icon)}
+:is(.side,.pack-demo) .nav-icon[data-pack=circle] svg{width:63%;height:63%}
+:is(.side,.pack-demo) .nav-icon[data-pack=square]{border-radius:.26rem;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--workspace-icon) 55%,transparent)}
+.nav-icon[data-pack=square] svg{stroke-linecap:square;stroke-linejoin:miter;stroke-width:1.65}
+:is(.side,.pack-demo) .nav-icon[data-pack=duo]{background:none}
+:is(.side,.pack-demo) .nav-icon[data-pack=duo] svg{color:var(--workspace-ink);stroke-width:1.6}
+.nav-icon[data-pack=duo] svg>:first-child{fill:var(--workspace-icon);fill-opacity:.52}
+:is(.side,.pack-demo) .nav-icon[data-pack=solid]{background:#fff;border-radius:.55rem}
+:is(.side,.pack-demo) .nav-icon[data-pack=solid] svg{color:var(--workspace-surface);stroke-width:2.3}
+:is(.side,.pack-demo) .nav-icon[data-pack=pastel]{border-radius:50%;background:var(--icon-wash,#d9eaff)}
+:is(.side,.pack-demo) .nav-icon[data-pack=pastel] svg{color:#163f58;width:68%;height:68%}
+@container(max-width:36rem){.icon-packs{grid-template-columns:repeat(2,minmax(0,1fr))}.pack-demo{gap:.15rem}}
+@container(max-width:30rem){.icon-settings .symbol-bank{grid-template-columns:repeat(5,var(--action-size))}}
+@container(max-width:17rem){.icon-packs{grid-template-columns:1fr}.icon-settings .symbol-bank{grid-template-columns:repeat(auto-fit,var(--action-size))}}
+.nav-icon .picked-symbol+svg{display:none}
 button[hidden]{display:none!important}
 </style>
 </head>
@@ -872,7 +918,67 @@ const christmasEffects=[
 const initialChristmas=Object.fromEntries(christmasEffects.map(([key,,enabled])=>[key,enabled]));
 const initialTextEffect={mode:'white',from:'#ffffff',to:'#9f1d35'};
 const textEffectModes=[['white','Trắng mặc định'],['accent','Theo màu chủ đạo'],['solid','Một màu'],['gradient','Gradient']];
-const initialPrefs={mode:'light',color:null,language:'vi',icons:{},textSize:100,iconSize:100,christmas:initialChristmas,textEffect:initialTextEffect};
+const ICON={
+  bt:'<path class="glyph-fill" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M3.5 10.5H20.5"/>',
+  nv:'<rect class="glyph-fill" x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6m-6 4h6m-6 4h4"/>',
+  sp:'<path class="glyph-fill" d="M20 14l-6 6a2 2 0 0 1-2.8 0l-7.4-7.4a2 2 0 0 1-.6-1.4V5a2 2 0 0 1 2-2h6.2c.5 0 1 .2 1.4.6l7.2 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="8" cy="8" r="1.25"/>',
+  pha:'<path d="M6 4h12l-1.3 14.1a2 2 0 0 1-2 1.9H9.3a2 2 0 0 1-2-1.9z"/><path class="glyph-fill" d="m6.7 11 1 7.2a2 2 0 0 0 2 1.8h4.6a2 2 0 0 0 2-1.8l1-7.2Z"/>',
+  gt:'<circle class="glyph-fill" cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle class="glyph-fill" cx="17" cy="9" r="2.4"/><path d="M17 14a4.5 4.5 0 0 1 4.5 4.5"/>'
+};
+
+function defaultModuleIcon(id,label){
+  switch(norm(label).trim().replace(/\s+/g,' ')){
+    case 'cap nhat san pham':
+      return '<path class="glyph-fill" d="M12 21 3 16V7l9-5 9 5v5M3 7l9 5 9-5M12 12v9M7.5 4.5l9 5"/><path d="m16 18 2.7-2.7 2.8 2.7M18.7 15.5V22"/>';
+    case 'kich ban tu van':
+      return '<path class="glyph-fill" d="M6 3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-6 4v-5a3 3 0 0 1-1-2V6a3 3 0 0 1 3-3Z"/><path d="M7.5 8.5h9m-9 4h6"/>';
+    case 'tra cuu salesforce':
+      return '<path class="glyph-fill" d="M8 18H6a4.5 4.5 0 0 1-.5-9 7 7 0 0 1 13.6-.8A4 4 0 0 1 22 12"/><circle cx="14.5" cy="15.5" r="4.1"/><path d="m17.5 18.5 3.5 3.5"/>';
+    default:return ICON[id]||ICON.bt;
+  }
+}
+
+const gearIcon='<path d="M10 3h4l.5 2.5 1.6.9 2.4-.8 2 3.4-1.9 1.7v1.9l1.9 1.7-2 3.4-2.4-.8-1.6.9-.5 2.5h-4l-.5-2.5-1.6-.9-2.4.8-2-3.4 1.9-1.7v-1.9L3.5 9l2-3.4 2.4.8 1.6-.9z"/><circle cx="12" cy="11.7" r="3"/>';
+const actionIcons={
+  refresh:'<path d="M20 8a8 8 0 1 0 .5 7M20 3v5h-5"/>',
+  mail:'<path d="M2 5h20v14H2zM2 6l10 7 10-7"/>',
+  export:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
+  import:'<path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',
+  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
+  add:'<path d="M12 5v14M5 12h14"/>',
+  edit:'<path d="m4 20 4-1L20 7l-3-3L5 16l-1 4zm10-13 3 3"/>',
+  remove:'<path d="M3 6h18M9 6V3h6v3m-9 0 1 14h10l1-14M10 10v6m4-6v6"/>',
+  fields:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-9 0v11"/>'
+};
+function leaveAdmin(){
+  try{sessionStorage.removeItem(adminKey);}catch{}
+  location.reload();
+}
+const iconPacks=[
+  ['default','Mặc định'],['light','Nét mảnh'],['circle','Vòng tròn'],
+  ['square','Khung vuông'],['duo','Hai tông'],['solid','Nền trắng'],['pastel','Pastel']
+];
+const iconWash=['#cdeaff','#c5f4e2','#ffdebc','#fcd4df','#ded7ff','#fff0b5'];
+const homeGlyph='<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-6h6v6"/>';
+const iconLibrary=new Map([
+  ['home',['Trang chủ',homeGlyph]],
+  ['headset',['Tổng đài','<path d="M3 14v-2a9 9 0 0 1 18 0v5a4 4 0 0 1-4 4h-4"/><rect x="3" y="11" width="5" height="7" rx="2"/><rect x="16" y="11" width="5" height="7" rx="2"/>']],
+  ['phone',['Cuộc gọi','<path d="m5 3 4 1 1 5-2 2a14 14 0 0 0 5 5l2-2 5 1 1 4c0 2-2 3-4 2A19 19 0 0 1 3 7c-.4-2 0-3 2-4Z"/>']],
+  ['chat',['Hội thoại',defaultModuleIcon('','Kịch Bản Tư Vấn')]],
+  ['package',['Sản phẩm',defaultModuleIcon('','Cập Nhật Sản Phẩm')]],
+  ['cloud',['Tra cứu',defaultModuleIcon('','Tra Cứu Salesforce')]],
+  ['folder',['Thư mục',ICON.bt]],['list',['Danh sách',ICON.nv]],['tag',['Nhãn giá',ICON.sp]],['cup',['Ly sữa',ICON.pha]],['team',['Nhóm',ICON.gt]],
+  ['date',['Lịch','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M7 3v4m10-4v4m-9 8 3 3 5-5"/>']],
+  ['clock',['Thời gian','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>']],
+  ['report',['Báo cáo','<path d="M3 3v18h18M8 16V9m5 7V5m5 11v-4"/>']],
+  ['check',['Kiểm tra','<path d="M12 3 4 6v5c0 5 4 8 8 10 4-2 8-5 8-10V6zM8 12l3 3 5-6"/>']],
+  ['ticket',['Ticket','<path d="M3 5h18v4a3 3 0 0 0 0 6v4H3v-4a3 3 0 0 0 0-6V5Z"/><path d="M15 6v2m0 3v2m0 3v2"/>']],
+  ['mail',['Email',actionIcons.mail]],['edit',['Chỉnh sửa',actionIcons.edit]],['table',['Bảng',actionIcons.fields]],['gear',['Cài đặt',gearIcon]]
+]);
+function validIcon(value){
+  return typeof value==='string'&&value.startsWith('symbol:')&&iconLibrary.has(value.slice(7))?value:iconImageUrl(value);
+}
+const initialPrefs={mode:'light',color:null,language:'vi',iconPack:'default',icons:{},textSize:100,iconSize:100,christmas:initialChristmas,textEffect:initialTextEffect};
 function validHexColor(color){return typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color);}
 function gradientCSS({from,to,angle}){return 'linear-gradient('+angle+'deg, '+from+', '+to+')';}
 const schemeColors={light:'#04adbf',dark:'#04d9d9'};
@@ -903,7 +1009,8 @@ try{
         return [key,typeof savedEffect==='boolean'?savedEffect:initialChristmas[key]];
       })),
       textSize:savedDisplaySize(cached.textSize),iconSize:savedDisplaySize(cached.iconSize),
-      icons:Object.fromEntries(Object.entries(cached.icons||{}).map(([key,value])=>[key,iconImageUrl(value)]).filter(([,url])=>url))};
+      iconPack:iconPacks.some(([id])=>id===cached.iconPack)?cached.iconPack:'default',
+      icons:Object.fromEntries(Object.entries(cached.icons||{}).map(([key,value])=>[key,validIcon(value)]).filter(([,url])=>url))};
   }
 }catch{}
 let currentPrefs={...preferences};
@@ -1301,6 +1408,8 @@ const dictionary=/* UI_DICTIONARY */{
   "Người tham gia": "Participants",
   "Thời lượng": "Duration",
   "Nội dung": "Content",
+  "Thông tin khác": "More details",
+  "Chưa có nội dung kịch bản.": "No script content yet.",
   "giờ": "h",
   "phút": "min",
   "Danh mục": "Category",
@@ -1571,6 +1680,14 @@ const dictionary=/* UI_DICTIONARY */{
   "Chọn Setting ở cuối thanh bên để thử màu, chế độ sáng/tối và ngôn ngữ. Bấm Lưu để dùng sau khi tải lại hoặc Đóng để hủy.": "Open Setting in the sidebar to preview colors, light or dark mode and language. Save to keep your choices or Close to discard them.",
   "Trong Quản trị dữ liệu, mở Quản lý trường, chọn mục rồi thêm hoặc sửa trường. Giá trị mặc định tự điền cho bản ghi mới. Mở Import Data để ghép cột, chọn khóa đối chiếu và xem trước trước khi nhập.": "In Data management, open Manage fields, select a module and add or edit fields. Defaults fill new records automatically. Open Import Data to map columns, select a matching key and preview records before importing."
 };
+Object.assign(dictionary,{
+  'Bộ biểu tượng':'Icon packs','Mặc định':'Default','Nét mảnh':'Thin lines','Vòng tròn':'Circle','Khung vuông':'Square',
+  'Hai tông':'Two-tone','Nền trắng':'White background','Chọn biểu tượng':'Choose an icon','Dùng ảnh riêng':'Custom image',
+  'Áp dụng cho toàn bộ thanh bên trên trình duyệt này. Bấm Lưu để giữ thay đổi.':'Applies to all sidebars in this browser. Select Save to keep your changes.',
+  'Chọn':'Choose','Trang chủ':'Home','Tổng đài':'Call center','Cuộc gọi':'Call','Hội thoại':'Chat','Sản phẩm':'Product','Tra cứu':'Search',
+  'Thư mục':'Folder','Danh sách':'List','Nhãn giá':'Price tag','Ly sữa':'Glass of milk','Nhóm':'Team','Lịch':'Calendar','Thời gian':'Time',
+  'Báo cáo':'Report','Kiểm tra':'Check','Bảng':'Table'
+});
 function ui(value){return currentPrefs.language==='en'&&Object.hasOwn(dictionary,value)?dictionary[value]:value;}
 function uiError(value){
   const text=String(value??'');if(currentPrefs.language!=='en')return text;
@@ -1644,21 +1761,6 @@ function resumeSettings(open){
     sessionStorage.removeItem(settingsReturnKey);
     if(target===location.pathname+location.search)queueMicrotask(open);
   }catch{}
-}
-const actionIcons={
-  refresh:'<path d="M20 8a8 8 0 1 0 .5 7M20 3v5h-5"/>',
-  mail:'<path d="M2 5h20v14H2zM2 6l10 7 10-7"/>',
-  export:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
-  import:'<path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',
-  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
-  add:'<path d="M12 5v14M5 12h14"/>',
-  edit:'<path d="m4 20 4-1L20 7l-3-3L5 16l-1 4zm10-13 3 3"/>',
-  remove:'<path d="M3 6h18M9 6V3h6v3m-9 0 1 14h10l1-14M10 10v6m4-6v6"/>',
-  fields:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-9 0v11"/>'
-};
-function leaveAdmin(){
-  try{sessionStorage.removeItem(adminKey);}catch{}
-  location.reload();
 }
 async function signOutRole(){
   if(!mayManage)return;
@@ -1807,6 +1909,9 @@ let effectsRevision='',effectsGeneration=0,effectsRequest,previewEffects;
 function applyPrefs(config){
   currentPrefs={...config};const doc=document.documentElement;
   doc.lang=config.language;
+  for(const slot of document.querySelectorAll('.side .nav-icon'))slot.dataset.pack=config.iconPack;
+  const homeSlot=document.querySelector('#hub-home .nav-icon');
+  if(homeSlot)showNavIcon(homeSlot,config.icons.home);
   doc.dataset.mode=displayMode(config.mode);
   doc.toggleAttribute('data-custom-accent',Boolean(config.color));
   if(config.color)doc.style.setProperty('--theme',config.color);
@@ -1823,6 +1928,7 @@ function applyEffects({christmas,textEffect}){
   doc.style.setProperty('--text-effect-gradient',gradientCSS({...textEffect,angle:90}));
 }
 function updateSharedEffects({effects,revision}){
+  if(!effects?.christmas||!effects.textEffect)throw Error(ui('Chưa tải được hiệu ứng dùng chung.'));
   sharedEffects=effects;
   effectsRevision=revision;
   if(!previewEffects)applyEffects(effects);
@@ -1896,27 +2002,6 @@ const formLabelsByModule={
   project:{title:'Tiêu đề',team:'Team',date:'Ngày',start:'Giờ bắt đầu',end:'Giờ kết thúc',participants:'Người tham gia',content:'Nội dung',duration:'Thời lượng'}
 };
 
-const ICON={
-  bt:'<path class="glyph-fill" d="M3 7.5A2.5 2.5 0 0 1 5.5 5H9l2 2h7.5A2.5 2.5 0 0 1 21 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><path d="M3.5 10.5H20.5"/>',
-  nv:'<rect class="glyph-fill" x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6m-6 4h6m-6 4h4"/>',
-  sp:'<path class="glyph-fill" d="M20 14l-6 6a2 2 0 0 1-2.8 0l-7.4-7.4a2 2 0 0 1-.6-1.4V5a2 2 0 0 1 2-2h6.2c.5 0 1 .2 1.4.6l7.2 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="8" cy="8" r="1.25"/>',
-  pha:'<path d="M6 4h12l-1.3 14.1a2 2 0 0 1-2 1.9H9.3a2 2 0 0 1-2-1.9z"/><path class="glyph-fill" d="m6.7 11 1 7.2a2 2 0 0 0 2 1.8h4.6a2 2 0 0 0 2-1.8l1-7.2Z"/>',
-  gt:'<circle class="glyph-fill" cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle class="glyph-fill" cx="17" cy="9" r="2.4"/><path d="M17 14a4.5 4.5 0 0 1 4.5 4.5"/>'
-};
-
-function defaultModuleIcon(id,label){
-  switch(norm(label).trim().replace(/\s+/g,' ')){
-    case 'cap nhat san pham':
-      return '<path class="glyph-fill" d="M12 21 3 16V7l9-5 9 5v5M3 7l9 5 9-5M12 12v9M7.5 4.5l9 5"/><path d="m16 18 2.7-2.7 2.8 2.7M18.7 15.5V22"/>';
-    case 'kich ban tu van':
-      return '<path class="glyph-fill" d="M6 3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-6 4v-5a3 3 0 0 1-1-2V6a3 3 0 0 1 3-3Z"/><path d="M7.5 8.5h9m-9 4h6"/>';
-    case 'tra cuu salesforce':
-      return '<path class="glyph-fill" d="M8 18H6a4.5 4.5 0 0 1-.5-9 7 7 0 0 1 13.6-.8A4 4 0 0 1 22 12"/><circle cx="14.5" cy="15.5" r="4.1"/><path d="m17.5 18.5 3.5 3.5"/>';
-    default:return ICON[id]||ICON.bt;
-  }
-}
-
-const gearIcon='<path d="M10 3h4l.5 2.5 1.6.9 2.4-.8 2 3.4-1.9 1.7v1.9l1.9 1.7-2 3.4-2.4-.8-1.6.9-.5 2.5h-4l-.5-2.5-1.6-.9-2.4.8-2-3.4 1.9-1.7v-1.9L3.5 9l2-3.4 2.4.8 1.6-.9z"/><circle cx="12" cy="11.7" r="3"/>';
 let spreadsheetReady;
 const hubPath=location.pathname==='/'||location.pathname==='/index.html';
 let outboundWorkspace=hostedEdition&&(entryParams.get('khu')==='outbound'||entryParams.get('muc')==='outbound');
@@ -2728,13 +2813,19 @@ function toolIcon(markup){
   return icon;
 }
 function overviewHomeLink(){
+  const slot=navIcon(homeGlyph);
+  showNavIcon(slot,currentPrefs.icons.home);
   const label=ui('Tổng Quan Vận Hành');
   return h('a',{class:'nv hub-home',id:'hub-home',href:'/','aria-label':label,title:label},[
-    navIcon('<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-6h6v6"/>'),h('span',{text:label})
+    slot,h('span',{text:label})
   ]);
 }
-function navIcon(markup){
-  return h('span',{class:'nav-icon','aria-hidden':'true'},[toolIcon(markup)]);
+function navIcon(markup,pack=currentPrefs.iconPack){
+  const slot=h('span',{class:'nav-icon','aria-hidden':'true','data-pack':pack},[toolIcon(markup)]);
+  let hash=0;
+  for(const ch of markup)hash=(hash*31+ch.charCodeAt(0))>>>0;
+  slot.style.setProperty('--icon-wash',iconWash[hash%iconWash.length]);
+  return slot;
 }
 function loadIconImage(url){
   const image=h('img',{alt:'',referrerpolicy:'no-referrer'});
@@ -2742,6 +2833,17 @@ function loadIconImage(url){
   return image;
 }
 function showNavIcon(slot,url){
+  slot.querySelector('.picked-symbol')?.remove();
+  if(url?.startsWith('symbol:')){
+    slot.querySelector('img')?.remove();
+    const symbol=iconLibrary.get(url.slice(7));
+    if(symbol){
+      const glyph=toolIcon(symbol[1]);
+      glyph.classList.add('picked-symbol');
+      slot.prepend(glyph);
+    }
+    return;
+  }
   const previous=slot.querySelector('img');
   if(previous?.getAttribute('src')===url)return;
   previous?.remove();
@@ -2948,10 +3050,16 @@ function reparentChild(record,from,target,fields){
 }
 let projectSurvey;
 /*LAPSER_MODULE*/
+function isAgentScript(item){
+  return !mayManage&&norm(DATA.tabs[item?.tab]?.l).trim().replace(/\s+/g,' ')==='kich ban tu van';
+}
 function recordPanel(original,edit=false,session=null){
   const source=()=>session?.data||DATA;
   const panel=document.createElement('dialog');
-  panel.className='record-panel';panel.setAttribute('aria-label',ui('Chi tiết nghiệp vụ'));
+  const reader=!edit&&!session&&isAgentScript(original);
+  const heading=reader&&visibleField(original,'title')?original.title:ui('Chi tiết nghiệp vụ');
+  panel.className=reader?'record-panel script-reader':'record-panel';
+  panel.setAttribute('aria-label',heading);
   document.body.append(panel);panel.onclose=()=>panel.remove();
   let draft,schemas,inputs,removed;
   const start=()=>{draft=original?structuredClone(original):applyDefaults({id:crypto.randomUUID(),tab:session?.parent||tab,title:'',cat:session?'':cat,tags:'',desc:'',url:''},source());schemas=structuredClone(source().fields||{});inputs=new Map();removed=new Set();};
@@ -2976,7 +3084,7 @@ function recordPanel(original,edit=false,session=null){
   }
   function draw(){
     panel.replaceChildren();inputs.clear();
-    panel.append(h('header',{class:'panel-head'},[layerTitle(h('h2',{text:edit?(original?ui('Chỉnh sửa bản ghi'):ui('Thêm bản ghi')):ui('Chi tiết nghiệp vụ')}),goBack),
+    panel.append(h('header',{class:'panel-head'},[layerTitle(h('h2',{text:edit?(original?ui('Chỉnh sửa bản ghi'):ui('Thêm bản ghi')):heading}),goBack),
       h('div',{class:'row'},[
         !edit&&canEdit?h('button',{text:ui('Sửa'),onclick:()=>{edit=true;start();draw();}}):null,
         h('button',{text:ui('Đóng'),'aria-label':ui('Đóng bảng chi tiết'),onclick:()=>panel.close()})
@@ -2993,8 +3101,21 @@ function recordPanel(original,edit=false,session=null){
       }
     }
     function attempt(fn){try{collect();fn();}catch(e){issues.textContent=e.message;}}
-    for(const spec of specs()){
+    const fields=specs();
+    let more,content;
+    if(reader){
+      const valueOf=spec=>valueText((spec.extra?draft.extra:draft)?.[spec.key]).trim();
+      content=fields.find(spec=>spec.token==='record:desc'&&valueOf(spec))||
+        fields.find(spec=>spec.extra&&norm(spec.label).trim()==='noi dung'&&spec.meta?.type!=='image'&&valueOf(spec));
+      body.append(h('section',{class:'panel-field script-content'},[
+        h('strong',{text:ui('Nội dung')}),
+        h('div',{class:'panel-value',text:content?valueOf(content):ui('Chưa có nội dung kịch bản.')})
+      ]));
+      more=h('details',{},[h('summary',{text:ui('Thông tin khác')})]);
+    }
+    for(const spec of fields){
       const value=(spec.extra?draft.extra:draft)?.[spec.key];
+      if(reader&&(spec===content||spec.token==='record:title'||!valueText(value).trim()))continue;
       const row=h('div',{class:'panel-field'});
       if(!edit){
         row.append(h('strong',{text:spec.label}));
@@ -3049,7 +3170,12 @@ function recordPanel(original,edit=false,session=null){
           removed.add(spec.token);draw();
         })}));
       }
-      body.append(row);
+      (more||body).append(row);
+    }
+    if(reader){
+      displayAttachments(body,draft,source());
+      if(more.childElementCount>1)body.append(more);
+      return;
     }
     if(childLayout(draft,original?.tab||draft.tab)==='price'&&!removed.has('record:desc')){
       const description=inputs.get('record:desc')?.control;
@@ -4094,7 +4220,7 @@ function drawList(){
         }
       }]]):null
     ]);
-    if(survey)card.onclick=e=>{
+    if(survey||isAgentScript(it))card.onclick=e=>{
       if(!e.target.closest('button,.admin-actions'))title.click();
     };
     box.append(card);
@@ -4288,7 +4414,7 @@ function drawTabs(){
     button.setAttribute('aria-label',name);
     button.title=name;
     showNavIcon(button.firstElementChild,currentPrefs.icons['module:'+id]);
-    if(prior&&button.children[1].textContent!==name)button.firstElementChild.querySelector('svg').replaceWith(toolIcon(icon));
+    if(prior&&button.children[1].textContent!==name)button.firstElementChild.lastElementChild.replaceWith(toolIcon(icon));
     button.children[1].textContent=name;
     button.children[2].toggleAttribute('hidden',!subcategories.length);
     children.replaceChildren();
@@ -5367,6 +5493,7 @@ document.addEventListener('keydown',e=>{
 function iconSettings(draft,apply,customSlots){
   const slots=customSlots??[...TABS.map(([id,label])=>['module:'+id,moduleText(id,label),defaultModuleIcon(id,label)]),
     ['settings','Setting',gearIcon]];
+  if(hostedEdition)slots.unshift(['home',ui('Tổng Quan Vận Hành'),homeGlyph]);
   const select=h('select',{},slots.map(([value,text])=>h('option',{value,text})));
   const field=h('input',{type:'url',placeholder:'https://',maxlength:2048});
   const preview=h('div',{class:'icon-settings-preview'});
@@ -5378,6 +5505,23 @@ function iconSettings(draft,apply,customSlots){
     status.textContent=ui('Đã chọn icon mặc định. Bấm Lưu để giữ thay đổi.');
   }});
   const submit=h('button',{type:'submit',class:'p',text:ui('Áp dụng icon')});
+  const packs=h('div',{class:'icon-packs',role:'group','aria-label':ui('Bộ biểu tượng')});
+  for(const [id,label] of iconPacks){
+    packs.append(h('button',{type:'button',class:'pack-choice','data-pack':id,onclick:()=>{
+      draft.iconPack=id;
+      apply();
+      showSlot();
+    }},[h('span',{class:'pack-demo'},[homeGlyph,ICON.nv,gearIcon].map(icon=>navIcon(icon,id))),h('span',{text:ui(label)})]));
+  }
+  const bank=h('div',{class:'symbol-bank',role:'group','aria-label':ui('Chọn biểu tượng')});
+  for(const [id,[name,markup]] of iconLibrary){
+    const label=ui('Chọn')+' '+ui(name);
+    bank.append(h('button',{type:'button',title:label,'aria-label':label,'data-symbol':id,onclick:()=>{
+      draft.icons[select.value]='symbol:'+id;
+      apply();
+      showSlot();
+    }},[toolIcon(markup)]));
+  }
   const form=h('form',{class:'icon-settings',novalidate:'',onsubmit:async event=>{
     event.preventDefault();
     const raw=field.value.trim(),key=select.value,url=iconImageUrl(raw);
@@ -5398,20 +5542,26 @@ function iconSettings(draft,apply,customSlots){
       if(check===pending)submit.disabled=false;
     }
   }},[
-    labeled(ui('Mục cần đổi icon'),select),preview,labeled(ui('Link ảnh trực tiếp (HTTPS)'),field),
-    h('div',{class:'icon-settings-actions'},[submit,reset]),status
+    h('strong',{text:ui('Bộ biểu tượng')}),
+    h('p',{class:'mut',text:ui('Áp dụng cho toàn bộ thanh bên trên trình duyệt này. Bấm Lưu để giữ thay đổi.')}),packs,
+    labeled(ui('Mục cần đổi icon'),select),preview,bank,
+    h('details',{},[h('summary',{text:ui('Dùng ảnh riêng')}),labeled(ui('Link ảnh trực tiếp (HTTPS)'),field),
+      h('div',{class:'icon-settings-actions'},[submit])]),
+    h('div',{class:'icon-settings-actions'},[reset]),status
   ]);
   let pending=0;
   function showSlot(){
     ++pending;
     submit.disabled=false;
     const url=draft.icons[select.value];
-    field.value=url||'';
+    field.value=iconImageUrl(url);
+    for(const button of packs.children)button.setAttribute('aria-pressed',button.dataset.pack===draft.iconPack);
+    for(const button of bank.children)button.setAttribute('aria-pressed',url==='symbol:'+button.dataset.symbol);
     reset.disabled=!url;
     status.textContent='';
-    const slot=navIcon(slots[select.selectedIndex][2]);
+    const slot=navIcon(slots[select.selectedIndex][2],draft.iconPack);
     showNavIcon(slot,url);
-    preview.replaceChildren(slot,h('span',{text:ui('Ảnh xem trước')}));
+    preview.replaceChildren(h('span',{class:'pack-demo'},[slot]),h('span',{text:select.selectedOptions[0].textContent}));
   }
   select.onchange=showSlot;
   field.oninput=()=>{++pending;submit.disabled=false;status.textContent='';};
