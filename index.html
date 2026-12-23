@@ -231,6 +231,8 @@ button{font-size:calc(.96 * var(--text-unit))}
 .record-summary{display:grid;gap:.28rem;min-width:0;padding:.75rem 1rem}
 .record-summary h3{margin:0;font-size:calc(1.04 * var(--text-unit))}
 .record-summary .badge{justify-self:start;margin:0;overflow-wrap:anywhere}
+.record-summary .record-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 .4rem;color:var(--mut);font-size:calc(.9 * var(--text-unit))}
+.record-price strong{color:var(--ac);font-size:calc(1.5 * var(--text-unit));line-height:1.25;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .record-panel .panel-field,.record-panel .attachments{padding:.7rem .8rem;border:1px solid var(--bd);border-radius:.7rem;background:var(--card)}
 .record-panel .panel-field>strong{margin-block-end:.25rem}
 .record-panel.script-reader[open]{display:flex;flex-direction:column;overflow:hidden}
@@ -4311,8 +4313,10 @@ function drawList(){
       {'aria-haspopup':'dialog',title:ui('Mở chi tiết nghiệp vụ'),onclick:()=>recordPanel(it,false)})});
     const category=it.cat&&visibleField(it,'cat')
       ?h('span',{class:'badge',text:categoryLabel(it.tab,it.cat)}):null;
+    const price=childLayout(it)==='price'&&visibleField(it,'price')?fieldValue(it,'price').trim():'';
     const card=h('article',{class:'card record-summary'},[
       h('h3',{},[title]),category,
+      price?h('div',{class:'record-price'},[h('span',{text:ui('Giá bán: ')}),h('strong',{text:price})]):null,
       canEdit?workspaceActions([['Chỉnh sửa','edit',()=>recordPanel(it,true)],['Xóa','remove',async()=>{
         if(!saving&&confirm(ui('Xóa bản ghi “')+it.title+'”?')){
           DATA.items=DATA.items.filter(row=>row.id!==it.id);await save();
