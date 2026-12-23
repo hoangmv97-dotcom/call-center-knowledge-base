@@ -39,7 +39,20 @@ await auth('editor',{password:leaderPass,next:leaderPass},leader,400);
 await auth('editor',{password:leaderPass,next:editorPass},leader);
 const editor=await login('editor',editorPass);
 await auth('login',{role:'leader',password:editorPass},null,403);
-for(const path of ['password','editor','disable-editor'])await auth(path,{password:editorPass,next:crypto.randomUUID()},editor,403);
+for(const path of ['password','editor','disable-editor']){
+ await auth(path,{password:editorPass,next:crypto.randomUUID()},editor,403);
+ await auth(path,{password:leaderPass,next:crypto.randomUUID()},editor,403);
+ await auth(path,{password:leaderPass,next:crypto.randomUUID()},null,403);
+}
+// Switching roles always requires the password for the destination role.
+await auth('login',{role:'editor',password:leaderPass},leader,403);
+await auth('login',{role:'leader',password:editorPass},editor,403);
+for(const [cookie,role,password] of [[leader,'editor',editorPass],[editor,'leader',leaderPass]]){
+ const switched=await auth('login',{role,password},cookie);
+ const active=switched.headers.get('set-cookie').split(';')[0];
+ const page=await (await call('/hotline','GET',null,active)).text();
+ assert.ok(page.includes('data-role="'+role+'" data-edition="site"'));
+}
 for(const [cookie,role] of [[leader,'leader'],[editor,'editor']]){
  const page=await (await call('/?khu=tickets','GET',null,cookie)).text();
  assert.doesNotMatch(page,/Leader\/Manager|Leader ✓|adminButton\(/);

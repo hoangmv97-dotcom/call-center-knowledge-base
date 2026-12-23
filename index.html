@@ -1337,6 +1337,30 @@ const dictionary=/* UI_DICTIONARY */{
   "Thêm, sửa hoặc xóa trường tùy chỉnh trong từng mục.": "Add, edit or delete custom fields in each module.",
   "Tạo ít nhất một danh mục để quản lý trường và bản ghi.": "Create a category to manage fields and records.",
   "Phân quyền": "Permissions",
+  "Đổi mật khẩu": "Change password",
+  "Đăng nhập": "Sign in",
+  "Mật khẩu": "Password",
+  "Đang dùng": "Active",
+  "Thêm và chỉnh sửa dữ liệu.": "Add and edit data.",
+  "Phê duyệt và quản lý phân quyền.": "Approve requests and manage permissions.",
+  "Đăng nhập Admin để thêm và chỉnh sửa dữ liệu.": "Sign in as Admin to add and edit data.",
+  "Đăng nhập Owner để phê duyệt và quản lý phân quyền.": "Sign in as Owner to approve requests and manage permissions.",
+  "Chọn mật khẩu Admin hoặc Owner cần đổi.": "Choose the Admin or Owner password to change.",
+  "Đặt hoặc đổi mật khẩu đăng nhập Admin.": "Set or change the Admin password.",
+  "Đổi mật khẩu đăng nhập Owner.": "Change the Owner password.",
+  "Mật khẩu Owner hiện tại": "Current Owner password",
+  "Mật khẩu Admin mới": "New Admin password",
+  "Mật khẩu Owner mới": "New Owner password",
+  "Nhập lại mật khẩu mới": "Confirm new password",
+  "Lưu mật khẩu Admin": "Save Admin password",
+  "Thu hồi quyền Admin": "Revoke Admin access",
+  "Tắt quyền Admin và kết thúc tất cả phiên Admin?": "Revoke Admin access and end all active Admin sessions?",
+  "Đã thu hồi quyền Admin.": "Admin access revoked.",
+  "Đã lưu mật khẩu Admin.": "Admin password saved.",
+  "Đã đổi mật khẩu Owner. Mở Setting → Phân quyền → Quyền Owner để đăng nhập lại.": "Owner password changed. Open Setting → Permissions → Owner access to sign in again.",
+  "Hai mật khẩu mới chưa khớp.": "New passwords do not match.",
+  "Dùng ít nhất 8 ký tự, khác mật khẩu Owner. Đổi mật khẩu sẽ kết thúc các phiên Admin cũ.": "Use at least 8 characters and a different password from the Owner. Saving ends all active Admin sessions.",
+  "Dùng ít nhất 8 ký tự. Sau khi đổi, mọi phiên Owner sẽ kết thúc.": "Use at least 8 characters. Changing this password ends all active Owner sessions.",
   "Quyền Admin": "Admin access",
   "Quyền Owner": "Owner access",
   "Đổi mật khẩu Owner": "Change Owner password",
@@ -1860,15 +1884,22 @@ function openPermissions(){
     return node;
   }
   const owner=mayManage&&isLeader;
+  const admin=mayManage&&!isLeader;
+  const shield='<path d="M12 3 4 6v5c0 5 4 8 8 10 4-2 8-5 8-10V6zM8 12l3 3 5-6"/>';
   panel.body.append(
-    entry('Quyền Admin',owner?'Thêm và chỉnh sửa dữ liệu. Bấm để đặt mật khẩu hoặc thu hồi quyền Admin.':'Thêm và chỉnh sửa dữ liệu. Không được duyệt hoặc xóa.',
-      actionIcons.edit,owner?()=>adminDialog('editor',true):mayManage?null:()=>adminDialog('editor'),mayManage&&!owner),
-    entry('Quyền Owner','Phê duyệt đơn nghỉ, xử lý Ticket, quản lý dữ liệu và phân quyền.',
-      '<path d="M12 3 4 6v5c0 5 4 8 8 10 4-2 8-5 8-10V6zM8 12l3 3 5-6"/>',
-      mayManage?null:()=>adminDialog('leader'),owner),
-    entry('Đổi mật khẩu',owner?'Đổi mật khẩu đăng nhập của Owner.':'Đăng nhập bằng quyền Owner để đổi mật khẩu.',
-      actionIcons.lock,owner?()=>adminDialog('leader',true):null)
+    entry('Quyền Admin',admin?'Thêm và chỉnh sửa dữ liệu.':'Đăng nhập Admin để thêm và chỉnh sửa dữ liệu.',
+      actionIcons.edit,admin?null:()=>adminDialog('editor'),admin),
+    entry('Quyền Owner',owner?'Phê duyệt và quản lý phân quyền.':'Đăng nhập Owner để phê duyệt và quản lý phân quyền.',
+      shield,owner?null:()=>adminDialog('leader'),owner)
   );
+  if(owner)panel.body.append(entry('Đổi mật khẩu','Chọn mật khẩu Admin hoặc Owner cần đổi.',actionIcons.lock,()=>{
+    const chooser=modal(ui('Đổi mật khẩu'),'role-settings');
+    chooser.body.append(
+      entry('Đổi mật khẩu Admin','Đặt hoặc đổi mật khẩu đăng nhập Admin.',actionIcons.edit,()=>adminDialog('editor',true)),
+      entry('Đổi mật khẩu Owner','Đổi mật khẩu đăng nhập Owner.',shield,()=>adminDialog('leader',true))
+    );
+    chooser.footer.append(h('button',{type:'button',text:ui('Đóng'),onclick:()=>chooser.node.close()}));
+  }));
   if(mayManage)panel.footer.append(h('button',{type:'button',text:ui('Đăng xuất')+' '+roleName,onclick:signOutRole}));
   panel.footer.append(h('button',{type:'button',text:ui('Đóng'),onclick:()=>panel.node.close()}));
 }
@@ -1896,9 +1927,9 @@ function openImportMenu(){
   panel.footer.append(h('button',{type:'button',text:ui('Đóng'),onclick:()=>panel.node.close()}));
 }
 function adminDialog(role,changing=false){
-  if(!permissionSettings||(changing&&!isLeader))return;
+  if(!permissionSettings||(changing&&(!mayManage||!isLeader||!adminEnabled())))return;
   const manageEditor=changing&&role==='editor';
-  const title=changing?(manageEditor?'Quản lý quyền Admin':'Đổi mật khẩu Owner'):(role==='leader'?'Đăng nhập Owner':'Đăng nhập Admin');
+  const title=changing?(manageEditor?'Đổi mật khẩu Admin':'Đổi mật khẩu Owner'):(role==='leader'?'Đăng nhập Owner':'Đăng nhập Admin');
   const panel=modal(ui(title),'schedule-form admin-dialog');
   const form=h('form',{id:'admin-password-form',method:'post'});
   const field=(label,autocomplete)=>{
@@ -1934,7 +1965,8 @@ function adminDialog(role,changing=false){
     }
     submit.disabled=true;
     try{
-      if(!changing)sessionStorage.setItem(adminKey,'0');
+      // Keep the active session if signing in to the other role fails.
+      if(!changing&&!mayManage)sessionStorage.setItem(adminKey,'0');
       const response=await appFetch('/api/admin/'+(disable?'disable-editor':manageEditor?'editor':changing?'password':'login'),{
         method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({password:current.value,role:changing?'leader':role,next:changing&&!disable?next.value:undefined})
