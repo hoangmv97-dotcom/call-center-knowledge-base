@@ -19,7 +19,7 @@ function renderQualityReports(getConfig){
     overall:'<path d="M4 4v16h16M8 16v-4m5 4V8m5 8V5"/>',
     workbook:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M11 9v12"/>',
   };
-  const button=(name,onclick,icon)=>icon?
+  const button=(name,onclick,icon)=>icon==='edit'||icon==='remove'?iconTool(name,icon,onclick):icon?
     h('button',{type:'button',class:'qa-action',onclick},[toolIcon(icons[icon]),h('span',{text:ui(name)})]):
     h('button',{type:'button',text:ui(name),onclick});
   const metric=(name,value)=>h('div',{class:'qa-metric'},[h('span',{text:ui(name)}),h('strong',{text:value})]);
@@ -35,7 +35,7 @@ function renderQualityReports(getConfig){
     try{await save({deleteWeek:report.week},team,revision);}catch(err){status.textContent=err.message;}
   },'remove');
   entryButton.classList.add('p');
-  const renameButton=recordAction(ui('Đổi Tên Báo Cáo'),icons.edit,renameReport);
+  const renameButton=iconTool('Đổi Tên Báo Cáo','rename',renameReport);
   const toolbar=h('div',{class:'qa-toolbar sbar workspace-tools'},[
     h('strong',{text:ui('Báo cáo tuần')}),weekSelect,status,
     ...(canManage?[entryButton,updateButton,...(isLeader?[deleteButton]:[]),renameButton]:[])

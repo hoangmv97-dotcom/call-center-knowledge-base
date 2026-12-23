@@ -134,9 +134,7 @@ table:has(.deleteIcon) th:last-child{padding-right:calc(10px + var(--action-size
 .rowTime{display:inline-flex;align-items:center;gap:var(--time-gap)}
 .ticketTimes{display:grid;grid-template-columns:auto auto;gap:.15rem .5rem;align-items:baseline;text-align:left;font-size:max(12px,.72rem);font-weight:400;color:color-mix(in srgb,var(--mut) 88%,var(--card));line-height:1.35;font-variant-numeric:tabular-nums}
 @media(max-width:700px){tbody tr[data-id] td:last-child{width:100%;margin:0;text-align:left}.rowTime{width:100%;justify-content:space-between;gap:.25rem}.ticketTimes{white-space:normal;overflow-wrap:anywhere}.rowTime .deleteIcon{flex:none}}
-.deleteIcon,.btn.deleteTicket{color:light-dark(#ab263a,#ff99a6)}
-.deleteIcon:hover,.btn.deleteTicket:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
-.btn.deleteTicket{margin-inline-end:auto}
+.deleteTicket{margin-inline-end:auto}
 
 .deleteSubject{font-weight:600;overflow-wrap:anywhere;margin:.6rem 0}
 .primary.confirmDelete{background:#ad2438;color:#fff}

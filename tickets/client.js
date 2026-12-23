@@ -102,7 +102,7 @@ drawDepartments();
 function deleteButton(t,compact=false){
  if(!isLeader)return '';
  const label='Xóa Ticket '+code(t);
- return btn('deleteTicket',icon('trash')+(compact?'':'Xóa Ticket'),compact?'deleteIcon':'btn deleteTicket',
+ return btn('deleteTicket',icon('trash'),'icon-tool remove '+(compact?'deleteIcon':'deleteTicket'),
   'aria-label="'+label+'" title="'+label+'"')
 }
 function render(){
@@ -559,7 +559,7 @@ function resolutionMail(){
  dlg.querySelector('input[name="to"]').focus({preventScroll:true})
 }
 function ticketActions(){
- const edit=active.mine===false||(!isLeader&&active.status===2)?'':btn('editTicket',icon('edit')+'Chỉnh sửa');
+ const edit=active.mine===false||(!isLeader&&active.status===2)?'':btn('editTicket',icon('edit'),'icon-tool edit','title="Chỉnh sửa" aria-label="Chỉnh sửa"');
  const outlook=btn('openMail',icon('mail')+'Chuyển sang Outlook','primary');
  return deleteButton(active)+edit+outlook
 }
@@ -672,7 +672,7 @@ async function updateSaved(t,action){
  finally{working=false}
 }
 function showTemplates(){
- const buttons=templates.map((item,i)=>'<div class="pickRow">'+btn('pick','<strong>'+esc(item.title)+'</strong><small class="note">'+esc(item.subject)+'</small>','pick','data-index="'+i+'"')+(item.id?btn('removeTemplate','Xóa','btn','data-index="'+i+'"'):'')+'</div>').join('');
+ const buttons=templates.map((item,i)=>'<div class="pickRow">'+btn('pick','<strong>'+esc(item.title)+'</strong><small class="note">'+esc(item.subject)+'</small>','pick','data-index="'+i+'"')+(item.id?btn('removeTemplate',icon('trash'),'icon-tool remove','data-index="'+i+'" title="Xóa" aria-label="Xóa '+esc(item.title)+'"'):'')+'</div>').join('');
  layer(icon('mail')+'Mẫu email',buttons+'<p class="notice" id="formError" hidden></p>',btn('close','Đóng')+btn('blank','Soạn thư mới','primary'),'templates')
 }
 async function removeTemplate(i){

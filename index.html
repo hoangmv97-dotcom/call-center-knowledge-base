@@ -228,13 +228,14 @@ button{font-size:calc(.96 * var(--text-unit))}
 .attachments [role=status]{font-size:calc(.85 * var(--text-unit));color:var(--mut)}.attachments [role=status]:empty{display:none}
 .attachments:not(:has(.attach-file,[role=status]:not(:empty))){display:none}
 .record-title{all:unset;cursor:pointer;font:inherit;color:inherit;overflow-wrap:anywhere}.record-title:hover{text-decoration:underline}.record-title:focus-visible{outline:2px solid var(--ac)}
-.record-summary{display:grid;gap:.28rem;min-width:0;padding:.75rem 1rem}
+.record-summary{container:record / inline-size;grid-template-columns:minmax(0,1fr);display:grid;gap:.28rem;min-width:0;padding:.75rem 1rem}
 .record-summary h3,.record-summary .record-price{font-size:calc(1.04 * var(--text-unit))}
 .record-summary h3{margin:0}
 .record-summary .badge{justify-self:start;margin:0;overflow-wrap:anywhere}
-.record-summary:has(>.record-price){container:product / inline-size;grid-template-columns:minmax(0,1fr);gap:.15rem .8rem;padding-block:.5rem}
+.record-summary:has(>.record-price){gap:.15rem .8rem;padding-block:.5rem}
 .record-summary .record-price{justify-self:end;text-align:end;color:var(--ac);line-height:1.3;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-@container product (min-width:38rem){
+@container record (min-width:38rem){
+  .record-summary:not(:has(>.record-price))>.admin-actions{grid-column:2;grid-row:1 / span 2;align-self:center}
   .record-summary>.record-price{grid-column:2;grid-row:1 / span 2;align-self:center;max-width:30cqi}
   .record-summary>.admin-actions{grid-column:3;grid-row:1 / span 2;align-self:center}
 }
@@ -717,7 +718,7 @@ input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb,v
 .role-choice small{display:block;color:var(--mut);margin-top:.15rem;font-weight:400}
 .role-choice svg{flex:none;width:var(--action-icon);height:var(--action-icon);color:var(--ac);stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;fill:none}
 button.role-choice:hover{background:var(--tint)}
-.record-summary .admin-actions{margin:0 0 0 auto}
+.record-summary .admin-actions{margin:0 0 0 auto;gap:.35rem}
 @media(max-width:640px){.record-summary{flex-wrap:wrap}}
 .side nav.ticket-nav{gap:.2rem}
 .ticket-nav .ticket-count{margin-inline-start:auto;min-width:1.45rem;text-align:center;border-radius:var(--badge-radius);font-variant-numeric:tabular-nums;font-size:.88em}
@@ -765,32 +766,42 @@ button:is(.p,.qa-action,.bulk-delete,.listdown-add),:is(.work-body,.panel-body,.
   font-size:var(--action-font);line-height:1.3;font-weight:600;
 }
 .prefs-dialog .prefs-sections > button{justify-content:flex-start}
-.field-tools{gap:.35rem;margin-block:.4rem .65rem}
-.field-tools button:not(.record-action){
-  width:var(--action-size);padding:0;color:var(--ac);border-radius:.56rem;
-  background:var(--card);border-color:color-mix(in srgb,var(--ac) 18%,var(--card));
+.field-toolbar{gap:.35rem;margin-block:.4rem .65rem}
+html[data-icon-pack=light]{--tool-stroke:1.35}
+html[data-icon-pack=circle],html[data-icon-pack=square]{--tool-frame:inset 0 0 0 1px currentColor;--tool-inset:.18em}
+html[data-icon-pack=square]{--tool-radius:.22rem;--tool-cap:square;--tool-join:miter}
+html[data-icon-pack=duo]{--tool-fill:currentColor}
+html[data-icon-pack=solid]{--tool-stroke:2.35}
+html[data-icon-pack=pastel]{--tool-wash:#d9eaff;--tool-ink:#163f58;--tool-inset:.18em;--tool-danger-wash:#fce2e6;--tool-danger-ink:#98233a}
+/* Shared icon buttons */
+button.icon-tool[type=button]{
+  display:inline-flex;justify-content:center;align-items:center;flex:none;vertical-align:middle;
+  width:var(--action-size);height:var(--action-size);padding:0;color:var(--ac);border-radius:.56rem;
+  background:var(--card);border:1px solid color-mix(in srgb,var(--ac) 18%,var(--card));
   transition:background .15s,border-color .15s
 }
-.field-tools button.remove{color:light-dark(#a82636,#ffb4ba)}
-.field-tools button:is(:hover,:focus-visible){
+button.icon-tool[type=button].remove{
+  color:light-dark(#a82636,#ffb4ba);--tool-wash:var(--tool-danger-wash,transparent);--tool-ink:var(--tool-danger-ink,inherit)
+}
+button.icon-tool:is(:hover,:focus-visible):enabled{
   background:color-mix(in srgb,currentColor 9%,var(--card));border-color:currentColor
 }
-.field-tools .tool-label{display:none}
-.field-tools button .nav-icon{width:calc(1.3 * var(--action-icon));height:calc(1.3 * var(--action-icon));color:inherit}
-.field-tools button .nav-icon svg{
-  width:84%;height:84%;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round
+button.icon-tool:disabled{cursor:not-allowed;opacity:.48}
+button.icon-tool[type=button]>svg{
+  flex:none;box-sizing:border-box;font-size:var(--action-icon);width:1.3em;height:1.3em;padding:var(--tool-inset,.1em);
+  color:var(--tool-ink,inherit);background:var(--tool-wash,transparent);border-radius:var(--tool-radius,50%);
+  box-shadow:var(--tool-frame,none);fill:none;stroke:currentColor;stroke-width:var(--tool-stroke,1.75);
+  stroke-linecap:var(--tool-cap,round);stroke-linejoin:var(--tool-join,round)
 }
-.field-tools .nav-icon[data-pack=light] svg{stroke-width:1.35}
-.field-tools .nav-icon:is([data-pack=circle],[data-pack=square]){box-shadow:inset 0 0 0 1px currentColor;border-radius:50%}
-.field-tools .nav-icon[data-pack=square]{border-radius:.22rem}
-.field-tools .nav-icon:is([data-pack=circle],[data-pack=square],[data-pack=pastel]) svg{width:68%;height:68%}
-.field-tools .nav-icon[data-pack=duo] svg>:first-child{fill:currentColor;fill-opacity:.19}
-.field-tools .nav-icon[data-pack=solid] svg{stroke-width:2.35}
-.field-tools .nav-icon[data-pack=pastel]{background:var(--icon-wash);border-radius:50%;color:#163f58}
-.field-tools .remove .nav-icon[data-pack=pastel]{background:#fce2e6;color:#98233a}
+button.icon-tool[type=button]>svg>:first-child{fill:var(--tool-fill,none);fill-opacity:.19}
 @media(hover:none){
-  .field-tools button:not(.record-action){width:auto;min-height:44px;padding:.35rem .55rem}
-  .field-tools .tool-label{display:inline;font-size:calc(.83 * var(--text-unit))}
+  button.icon-tool[type=button]{width:max(44px,var(--action-size));height:max(44px,var(--action-size))}
+}
+/* End shared icon buttons */
+.field-toolbar .tool-label{display:none}
+@media(hover:none){
+  .field-toolbar button.icon-tool[type=button]{width:auto;padding:.35rem .55rem}
+  .field-toolbar .tool-label{display:inline;font-size:calc(.83 * var(--text-unit))}
 }
 button:is(.record-action,.qa-action,.management-tool)>svg,
 :is(.admin-actions,.workspace-tools,.work-actions,.panel-actions,.prefs-shortcuts) button>svg{
@@ -953,6 +964,7 @@ const actionIcons={
   import:'<path d="M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5"/>',
   lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
   add:'<path d="M12 5v14M5 12h14"/>',
+  rename:'<path d="M4 6h16M4 6v3m16-3v3M12 6v12m-4 0h8"/>',
   addRecord:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6m-8 2v6m-3-3h6"/>',
   addField:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16m3-8h6m-3-3v6"/>',
   edit:'<path d="m4 20 4-1L20 7l-3-3L5 16l-1 4zm10-13 3 3"/>',
@@ -1266,6 +1278,7 @@ const dictionary=/* UI_DICTIONARY */{
   "Đóng": "Close",
   "Xem ảnh ": "View image ",
   "Sửa": "Edit",
+  "Chỉnh sửa": "Edit",
   "Xóa": "Delete",
   "Định dạng ảnh chưa hỗ trợ.": "Unsupported image format.",
   "Ảnh vượt quá 20 MB.": "Image exceeds 20 MB.",
@@ -1891,7 +1904,14 @@ function adminDialog(role,changing=false){
     finally{submit.disabled=false;}
   };
 }
+function iconTool(label,icon,onclick,showTouchLabel=false){
+  const name=ui(label);
+  return h('button',{type:'button',class:'icon-tool '+icon,title:name,'aria-label':name,onclick},[
+    toolIcon(actionIcons[icon]),showTouchLabel?h('span',{class:'tool-label',text:name}):null
+  ]);
+}
 function actionButton(label,icon,onclick,kind=''){
+  if(icon==='edit'||icon==='remove')return iconTool(label,icon,onclick);
   return h('button',{type:'button',class:kind,onclick},[toolIcon(actionIcons[icon]),h('span',{text:ui(label)})]);
 }
 function adminActions(items){
@@ -1909,13 +1929,8 @@ function fieldToolbar(addField,editField,removeField,addRecord){
     ['Chỉnh sửa trường','edit',editField],
     ['Xóa trường','remove',removeField]
   ];
-  return h('div',{class:'admin-actions field-tools',role:'group','aria-label':ui('Quản lý trường')},
-    actions.filter(([,,run])=>run).map(([name,icon,run])=>{
-      const label=ui(name);
-      return h('button',{type:'button',class:icon,title:label,'aria-label':label,onclick:run},[
-        navIcon(actionIcons[icon]),h('span',{class:'tool-label',text:label})
-      ]);
-    }));
+  return h('div',{class:'admin-actions field-toolbar',role:'group','aria-label':ui('Quản lý trường')},
+    actions.filter(([,,run])=>run).map(([name,icon,run])=>iconTool(name,icon,run,true)));
 }
 function appFetch(url,options={}){
   if(mayManage&&hostedEdition&&typeof url==='string'&&url.startsWith('/api/')){
@@ -1932,7 +1947,8 @@ window.addEventListener('pageshow',event=>{if(event.persisted&&hostedEdition&&ad
 function applyPrefs(config){
   currentPrefs={...config};const doc=document.documentElement;
   doc.lang=config.language;
-  for(const slot of document.querySelectorAll('.side .nav-icon,.field-tools .nav-icon'))slot.dataset.pack=config.iconPack;
+  doc.dataset.iconPack=config.iconPack;
+  for(const slot of document.querySelectorAll('.side .nav-icon'))slot.dataset.pack=config.iconPack;
   for(const node of document.querySelectorAll('[data-icon-field]'))decorateField(node,node.dataset.iconField);
   const homeSlot=document.querySelector('#hub-home .nav-icon');
   if(homeSlot)showNavIcon(homeSlot,config.icons.home);
@@ -2982,14 +2998,15 @@ function openFieldSettings(adding=false,deleting=false,initial=tab,afterAdd){
     const available=schemaList(scope.value).filter(f=>!deleting||!f.system);
     if(!available.length){table.append(h('p',{class:'mut',text:ui('Chưa có trường tùy chỉnh để xóa.')}));return;}
     for(const f of available){
-      const actions=h('td');if(!deleting)actions.append(h('button',{text:ui('Sửa'),onclick:()=>edit(f)}));
-      if(!f.system)actions.append(h('button',{text:ui('Xóa'),onclick:async()=>{
+      const actions=h('div',{class:'admin-actions'});
+      if(!deleting)actions.append(iconTool(ui('Sửa')+' · '+fieldLabel(f,scope.value),'edit',()=>edit(f)));
+      if(!f.system)actions.append(iconTool(ui('Xóa')+' · '+fieldLabel(f,scope.value),'remove',async()=>{
         const rows=DATA.items.filter(it=>it.tab===scope.value&&Object.hasOwn(it.extra||{},f.key));
         if(!confirm(ui('Xóa trường')+' “'+f.label+'” · '+rows.length+' '+ui('bản ghi có dữ liệu')+'?'))return;
         DATA.fields[scope.value]=customFields(scope.value).filter(d=>d.key!==f.key);for(const it of rows)delete it.extra[f.key];
         if(await save())draw();
-      }}));
-      grid.append(h('tr',{},[f.name,fieldLabel(f,scope.value),ui(kindLabels[f.type]),ui(f.required?'Có':'Không'),ui(f.visible?'Hiện':'Ẩn')].map(v=>h('td',{text:v})).concat(actions)));
+      }));
+      grid.append(h('tr',{},[f.name,fieldLabel(f,scope.value),ui(kindLabels[f.type]),ui(f.required?'Có':'Không'),ui(f.visible?'Hiện':'Ẩn')].map(v=>h('td',{text:v})).concat(h('td',{},[actions]))));
     }
     table.append(grid);
   }
@@ -3105,7 +3122,7 @@ function recordPanel(original,edit=false,session=null){
     panel.replaceChildren();inputs.clear();
     panel.append(h('header',{class:'panel-head'},[layerTitle(h('h2',{text:edit?(original?ui('Chỉnh sửa bản ghi'):ui('Thêm bản ghi')):heading}),goBack),
       h('div',{class:'row'},[
-        !edit&&canEdit?h('button',{text:ui('Sửa'),onclick:()=>{edit=true;start();draw();}}):null,
+        !edit&&canEdit?iconTool('Sửa','edit',()=>{edit=true;start();draw();}):null,
         h('button',{text:ui('Đóng'),'aria-label':ui('Đóng bảng chi tiết'),onclick:()=>panel.close()})
       ])]));
     const body=h('div',{class:'panel-body'}),issues=h('p',{class:'panel-error',role:'alert'}),actions=h('footer',{class:'panel-actions'});
@@ -3277,7 +3294,7 @@ function recordPanel(original,edit=false,session=null){
       }catch(e){issues.textContent=e.message;}
       finally{panel.inert=false;}
     }}),h('button',{text:ui('Hủy'),onclick:goBack}));
-    if(original&&mayManage)actions.append(h('button',{text:ui('Xóa bản ghi'),onclick:removeRecord}));
+    if(original&&mayManage)actions.append(iconTool('Xóa bản ghi','remove',removeRecord));
   }
   function goBack(){
     if(!edit||session||!original){panel.close();return;}
@@ -3412,7 +3429,7 @@ function categoryManager(){
       const pick=button(moduleText(id,meta.l)+' ('+(total.get(id)||0)+')',ui('Mở trường lớn: ')+meta.l,()=>{selected=id;query.value='';shown=50;draw();},'hier-pick');
       pick.setAttribute('aria-pressed',String(id===selected));
       row.append(pick,h('div',{class:'hier-actions'},[...arrows(order,index,delta=>{swap(draft.parentOrder,draft.parentOrder.indexOf(id),draft.parentOrder.indexOf(order[index+delta]));mark(ui('Đã đổi thứ tự trường lớn'));},meta.l),
-        button(ui('Sửa'),ui('Sửa')+': '+meta.l,()=>editParent(draft,id,stageParentChange,true)),button(ui('Xóa'),ui('Xóa')+': '+meta.l,()=>deleteParent(draft,id,stageParentChange))]));parents.append(row);
+        iconTool(ui('Sửa')+': '+meta.l,'edit',()=>editParent(draft,id,stageParentChange,true)),iconTool(ui('Xóa')+': '+meta.l,'remove',()=>deleteParent(draft,id,stageParentChange))]));parents.append(row);
     }
     if(!selected){children.append(h('p',{class:'mut',text:ui('Thêm một trường lớn để bắt đầu.')}));return;}
     const parent=draft.tabs[selected];
@@ -3430,8 +3447,8 @@ function categoryManager(){
       importButton.disabled=changed;
       if(changed)importButton.title=ui('Lưu thay đổi danh mục trước khi nhập dữ liệu.');
       children.append(h('div',{class:'hier-row'},[h('strong',{text:label}),h('div',{class:'hier-actions'},[
-        button(ui('Đổi tên mục con'),ui('Đổi tên mục con')+' · '+label,()=>editModuleCategory(selected,draft,mark,key)),
-        button(ui('Xóa Mục Con'),ui('Xóa Mục Con')+' · '+label,()=>deleteModuleCategory(selected,draft,mark,key)),
+        iconTool(ui('Đổi tên mục con')+' · '+label,'edit',()=>editModuleCategory(selected,draft,mark,key)),
+        iconTool(ui('Xóa Mục Con')+' · '+label,'remove',()=>deleteModuleCategory(selected,draft,mark,key)),
         supportsManagement?importButton:null
       ])]));
     }
@@ -3450,7 +3467,7 @@ function categoryManager(){
       const row=h('div',{class:'hier-row'}),move=button(ui('Chuyển'),ui('Chuyển trường lớn: ')+item.title,()=>moveChild(item));move.disabled=workspaceTabs(draft).length<2;
       row.append(h('strong',{text:item.title}),h('div',{class:'hier-actions'},[
         ...arrows(list,i,delta=>{swap(draft.items,positions.get(item.id),positions.get(list[i+delta].id));mark(ui('Đã đổi thứ tự trường nhỏ'));},item.title),
-        button(ui('Sửa'),ui('Sửa')+': '+item.title,()=>editChild(item)),move,button(ui('Xóa'),ui('Xóa')+': '+item.title,()=>{
+        iconTool(ui('Sửa')+': '+item.title,'edit',()=>editChild(item)),move,iconTool(ui('Xóa')+': '+item.title,'remove',()=>{
           if(!confirm(ui('Xóa trường nhỏ “')+item.title+ui('” khỏi “')+parent.l+'”?'))return;
           draft.items=draft.items.filter(it=>it.id!==item.id);mark(ui('Đã gỡ trường nhỏ'));
         })]));records.append(row);
@@ -4551,7 +4568,7 @@ function formFieldLabel(moduleId,config,key){
   return config?.formLabels?.[key]||ui(formLabelsByModule[moduleId][key]);
 }
 function listdownRow(input,remove,label){
-  const trash=remove?recordAction(label,actionIcons.remove,remove):null;
+  const trash=remove?iconTool(label,'remove',remove):null;
   return h('div',{class:'listdown-row'},[input,trash]);
 }
 function listdownOptionsEditor(current,{label='Nội dung lựa chọn',entryLabel='Nhập lựa chọn',
@@ -4893,7 +4910,11 @@ function renderHub(section){
     const defaults=new Map(areas.map(([id,name])=>[id,name]));
     const picker=h('select',{'aria-label':ui('Quản Lý Module'),onchange:()=>{selected=picker.value;drawEditor();}});
     const editor=h('div',{class:'hub-config-editor'}),error=h('p',{role:'alert'});
-    const button=(text,action)=>h('button',{type:'button',text:ui(text),onclick:action});
+    const button=(text,action)=>{
+      if(text==='Sửa'||text==='Chỉnh sửa')return iconTool(text,'edit',action);
+      if(['Xóa Module','Xóa Mục Con','Xóa Trường Nhỏ'].includes(text))return iconTool(text,'remove',action);
+      return h('button',{type:'button',text:ui(text),onclick:action});
+    };
     let selected,baseRevision;
     const add=button('Thêm Module',()=>{
       const module={id:'custom-'+crypto.randomUUID(),name:'',fields:[],children:[],formFields:[],formLabels:{},formControls:{}};

@@ -10,19 +10,23 @@ for(const name of readdirSync(new URL('vendor/pdfjs/',import.meta.url)).sort()){
 }
 const model=read('tickets/model.js');
 const mailLink=read('tickets/mail-link.js');
+// Ticket runs in a shadow root, so include the same action styles inside it.
+const sourceHTML=read('index.html');
+const iconStyles=sourceHTML.match(/\/\* Shared icon buttons \*\/([\s\S]+?)\/\* End shared icon buttons \*\//)?.[1];
+if(!iconStyles)throw new Error('Missing shared icon button styles');
 const ticketPane=read('tickets/client.js')
   .replace('/*TICKET_MODEL*/',()=>model)
   .replace('/*TICKET_SETTINGS*/',()=>read('tickets/settings.js'))
   .replace('/*MAIL_TOOLS*/',()=>read('tickets/mail-utils.js'))
   .replace('/*MAIL_LINK*/',()=>mailLink)
   .replace('/*LOCAL_STORE*/',()=>read('tickets/local.js'))
-  .replace('/*TICKET_HTML*/',()=>JSON.stringify('<style>'+read('tickets/style.css')+'</style>'+read('tickets/view.html')));
+  .replace('/*TICKET_HTML*/',()=>JSON.stringify('<style>'+read('tickets/style.css')+iconStyles+'</style>'+read('tickets/view.html')));
 // Each section is a separate page. Project shares the schedule renderer.
 const lapserModule=read('lapser/client.js').replace('/*SURVEY_LOGIC*/',()=>read('lapser/logic.js'))
   .replace('/*SURVEY_TEMPLATE*/',()=>read('lapser/template.js'));
 const hubModules={tickets:ticketPane};
 for(const name of ['schedule','shrinkage','quality','report'])hubModules[name]=read('modules/'+name+'.js').replace('/*MAIL_LINK*/',()=>mailLink);
-const source=read('index.html').replace('/*SALESFORCE_MODULE*/',()=>read('modules/salesforce.js'));
+const source=sourceHTML.replace('/*SALESFORCE_MODULE*/',()=>read('modules/salesforce.js'));
 const spreadsheet=source.match(/<script id="spreadsheet" type="application\/octet-stream">[A-Za-z0-9+/=]+<\/script>/)?.[0];
 if(!spreadsheet||!source.includes('/*HUB_MODULE*/'))throw Error('Missing module inserts');
 const page = source.replace(spreadsheet,'<!--EXCEL-->').replace('<html lang="vi" data-edition="owner"','<html lang="vi" data-edition="site"');

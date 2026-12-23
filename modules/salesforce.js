@@ -424,9 +424,8 @@ function mountSalesforce(main){
         }},row.cells.map(text=>h('td',{text:text||'—'})));
         if(manage){
           const name=row.cells[3]||row.cells[4];
-          const edit=recordAction(ui('Chỉnh sửa')+' · '+name,actionIcons.edit,()=>editRecord(row));
-          const remove=recordAction(ui('Xóa')+' · '+name,actionIcons.remove,()=>deleteRecord(row));
-          remove.classList.add('remove');
+          const edit=iconTool(ui('Chỉnh sửa')+' · '+name,'edit',()=>editRecord(row));
+          const remove=iconTool(ui('Xóa')+' · '+name,'remove',()=>deleteRecord(row));
           tr.append(h('td',{class:'sf-actions'},[h('div',{class:'admin-actions'},[edit,remove])]));
         }
         if(row===selected)tr.classList.add('selected');

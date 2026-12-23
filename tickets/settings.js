@@ -106,7 +106,7 @@ function openTicketSettings(){
   const trash=indexed?removed.map(i=>[i,title(list[i])]):discarded[key].map((v,i)=>[i,v]);
   const tools=(i,hidden,fixed)=>{
    const name=title(list[i])||'lựa chọn '+(i+1);
-   const tool=(action,label,content)=>'<button type="button" class="btn" data-change="'+action+'" title="'+esc(label+' '+name)+'" aria-label="'+esc(label+' '+name)+'">'+content+'</button>';
+   const tool=(action,label,content)=>'<button type="button" class="'+(action==='toggle'?'btn':'icon-tool '+action)+'" data-change="'+action+'" title="'+esc(label+' '+name)+'" aria-label="'+esc(label+' '+name)+'">'+content+'</button>';
    const toggle=fixed&&!(key==='states'&&i<3)?tool('toggle',hidden?'Hiện':'Ẩn',hidden?'Hiện':'Ẩn'):'';
    return '<div class="optionTools">'+toggle+tool('edit','Chỉnh sửa',icon('edit'))+tool('remove','Xóa',icon('trash'))+'</div>'
   };
