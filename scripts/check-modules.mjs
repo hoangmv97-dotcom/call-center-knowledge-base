@@ -15,6 +15,7 @@ for(const path of routes.concat(excelRoutes)){
  const response=await send(path);
  assert.equal(response.status,200,path);
  const html=await response.text();
+ assert.doesNotMatch(html,/christmas-scene|appearance-effects|Chỉnh Hiệu Ứng Cho Mọi Người/);
  assert.ok(html.includes('data-edition="site"'));
  assert.doesNotMatch(html,/window\.claude|askClaude|function ticketChange\(|<!--EXCEL-->|\/\*HUB_MODULE\*\/|ticket-alerts|dismissStatus|watchTickets/);
  const section=new URL(path,'https://test.invalid').searchParams.get('khu');
@@ -47,7 +48,8 @@ const workbook=X.utils.book_new();
 X.utils.book_append_sheet(workbook,X.utils.aoa_to_sheet([['Tuần','Điểm'],['W01',92]]),'QA');
 const data=X.write(workbook,{bookType:'xlsx',type:'array'});
 assert.equal(X.read(data,{type:'array'}).Sheets.QA.B2.v,92);
-const paths=['data','overview-fields','appearance-effects','schedule','project-schedule','shrinkage','quality-reports/call-center','quality-reports/outbound'];
+assert.equal((await send('/api/appearance-effects')).status,404);
+const paths=['data','overview-fields','schedule','project-schedule','shrinkage','quality-reports/call-center','quality-reports/outbound'];
 for(const key of paths){
  const response=await send('/api/'+key);
  assert.equal(response.status,200,key);

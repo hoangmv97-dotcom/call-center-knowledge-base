@@ -23,7 +23,7 @@ function targetFor(url) {
   target.pathname = path;
   target.search = url.search;
   if (['/','/index.html','/hotline'].includes(target.pathname)) return target;
-  if (/^\/api\/(?:admin|tickets|data|attachments|legacy-attachments|form-images|quality-reports|overview-fields|appearance-effects|shrinkage|schedule|project-schedule)(?:\/|$)/.test(target.pathname)) return target;
+  if (/^\/api\/(?:admin|tickets|data|attachments|legacy-attachments|form-images|quality-reports|overview-fields|shrinkage|schedule|project-schedule)(?:\/|$)/.test(target.pathname)) return target;
   return null;
 }
 

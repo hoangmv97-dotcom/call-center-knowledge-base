@@ -37,13 +37,6 @@ const formLabels=source.match(/^const formLabelsByModule=\{[\s\S]*?^\};/m)?.[0];
 const leaveTeams=source.match(/^const defaultLeaveTeams=\[[\s\S]*?^\]\.map[^\n]*;/m)?.[0];
 const leaveTypes=source.match(/^const defaultLeaveTypes=\[[\s\S]*?^\]\.map[^\n]*;/m)?.[0];
 const leaveDays=source.match(/^function countLeaveDays\(start,end\)\{[\s\S]*?^\}/m)?.[0];
-const effectRules=[
-  /^const christmasEffects=\[[\s\S]*?^\];/m,
-  /^const initial(?:Christmas|TextEffect)=.*;/gm,
-  /^const textEffectModes=.*;/m,
-  /^function validHexColor\(color\)\{.*\}/m
-].flatMap(pattern=>source.match(pattern)||[]);
-if(effectRules.length!==5)throw new Error('Missing shared appearance effect rules');
 if(!leaveTeams||!leaveTypes||!leaveDays)throw new Error('Missing shared leave form rules');
 if(!formLabels||!formControls||!scheduleTeams)throw new Error('Missing shared form field labels');
 if(!validator)throw new Error('Missing shared dataset validator');
@@ -58,7 +51,7 @@ writeFileSync(new URL('dist/server/index.js',import.meta.url),
   'const lapserModule='+JSON.stringify(lapserModule)+';\n'+
   'const hubModules='+JSON.stringify(hubModules)+';\nconst spreadsheet='+JSON.stringify(spreadsheet)+';\n'+
   'const page='+JSON.stringify(page)+';\nconst types='+JSON.stringify(types)+';\nconst seed='+JSON.stringify(data)+';\n'+
-  validator+'\n'+formLabels+'\n'+formControls+'\n'+scheduleTeams+'\n'+leaveTypes+'\n'+leaveTeams+'\n'+leaveDays+'\n'+effectRules.join('\n')+'\n'+api);
+  validator+'\n'+formLabels+'\n'+formControls+'\n'+scheduleTeams+'\n'+leaveTypes+'\n'+leaveTeams+'\n'+leaveDays+'\n'+api);
 
 cpSync(new URL('drizzle/',import.meta.url),new URL('dist/drizzle/',import.meta.url),{recursive:true});
 

@@ -58,7 +58,8 @@ for(const [cookie,role,password] of [[leader,'editor',editorPass],[editor,'leade
 for(const [cookie,role] of [[leader,'leader'],[editor,'editor']]){
  const page=await (await call('/?khu=tickets','GET',null,cookie)).text();
  assert.doesNotMatch(page,/Leader\/Manager|Leader ✓|adminButton\(/);
- assert.match(page,/ui\('Phân quyền'\),actionIcons.lock,openPermissions/);
+ assert.ok(page.includes("['permissions','Phân quyền',actionIcons.lock]"));
+ assert.ok(page.includes("if(section==='permissions')renderPermissions(content)"));
  assert.ok(page.includes('data-role="'+role+'" data-edition="site"'));
 }
 await auth('salesforce-fields',null,null,403);
@@ -93,7 +94,7 @@ assert.equal(ticket.status,2);
 await call(route,'POST',{action:'start',version:ticket.version},editor,403);
 await call(route,'POST',{action:'start',version:ticket.version},leader);
 await call(api+'/settings','POST',{},editor,403);
-for(const path of ['overview-fields','appearance-effects'])await call('/api/'+path,'PUT',{},editor,403);
+await call('/api/overview-fields','PUT',{},editor,403);
 for(const path of ['/api/schedule','/api/project-schedule']){
  const shift={id:crypto.randomUUID(),date:'2026-12-24',team:'call-center',title:'Test',start:'09:00',end:'17:00'};
  await call(path,'PUT',[shift],editor,200,{'If-Match':'0'});
@@ -177,13 +178,7 @@ await call(single,'PUT',{record:product,originalId:product.id},editor,409,{'If-M
 await call(single,'PUT',{record:product,originalId:null},editor,400,{'If-Match':current});
 assert.equal((await (await call('/api/data')).json()).revision,current);
 console.log('OK: single-record creation and edits in '+saved.data.parentOrder.length+' sections, 7 MiB attachment round trip, rejected stale or incomplete writes.');
-const appearance='/api/appearance-effects',config='/api/overview-fields';
-const priorEffects=await (await call(appearance)).json();
-const effects={...priorEffects.effects,revision:priorEffects.revision};
-const effect=Object.keys(effects.christmas)[0];
-effects.christmas[effect]=!effects.christmas[effect];
-await call(appearance,'PUT',effects,leader);
-assert.equal((await (await call(appearance)).json()).effects.christmas[effect],effects.christmas[effect]);
+const config='/api/overview-fields';
 await call(config,'PUT',[{id:'shrinkage',name:'Đăng Ký Off',fields:[{id:crypto.randomUUID(),name:'Ghi chú',value:'Thử'}]}],leader,200,{'If-Match':'0'});
 assert.equal((await (await call(config)).json()).fields[0].fields[0].value,'Thử');
 const hotlineQA='/api/quality-reports/call-center';

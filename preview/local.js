@@ -65,7 +65,6 @@ const previewRequest=(()=>{
       const state={
         '/api/data':{data,revision,hasBackup:false},
         '/api/overview-fields':{fields:[],revision},
-        '/api/appearance-effects':{effects:{christmas:{snowfall:false,flakes:false,tet:false,valentine:false,glitter:false}},revision},
         '/api/schedule':{shifts:[],revision},
         '/api/project-schedule':{shifts:[],revision},
         '/api/quality-reports/call-center':{weeks:[],revision},

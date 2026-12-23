@@ -603,39 +603,6 @@ async function overviewFieldsRoute(request,bucket,admin){
   const saved=await bucket.put(key,JSON.stringify(fields),{onlyIf:current?{etagMatches:revision}:{etagDoesNotMatch:'*'}});
   return saved?json({fields,revision:saved.etag}):conflict();
 }
-async function appearanceEffectsRoute(request,bucket,canEdit){
-  const key=sharedRoot+'appearance-effects.json';
-  if(request.method==='GET'){
-    const current=await bucket.get(key);
-    const revision=current?.etag||'0';
-    const headers={...noCache,ETag:'"'+revision+'"'};
-    if(request.headers.get('If-None-Match')===headers.ETag)return new Response(null,{status:304,headers});
-    const effects=current?await current.json():{christmas:initialChristmas,textEffect:initialTextEffect};
-    return Response.json({effects,revision},{headers});
-  }
-  if(request.method!=='PUT')return json({error:'Phương thức không hợp lệ.'},405);
-  if(!canEdit||!sameOrigin(request))return json({error:'Chỉ Admin được chỉnh hiệu ứng.'},403);
-  let input;
-  try{
-    const body=await request.text();
-    if(body.length>4096)throw Error();
-    input=JSON.parse(body);
-  }catch{return json({error:'Cài đặt hiệu ứng không hợp lệ.'},400);}
-  const {revision,christmas,textEffect}=input||{};
-  if(typeof revision!=='string'||!revision||revision.length>128||
-    !christmasEffects.every(([id])=>typeof christmas?.[id]==='boolean')||
-    !textEffectModes.some(([mode])=>mode===textEffect?.mode)||
-    !validHexColor(textEffect.from)||!validHexColor(textEffect.to))
-    return json({error:'Cài đặt hiệu ứng không hợp lệ.'},400);
-  const effects={
-    christmas:Object.fromEntries(christmasEffects.map(([id])=>[id,christmas[id]])),
-    textEffect:{mode:textEffect.mode,from:textEffect.from,to:textEffect.to}
-  };
-  const saved=await bucket.put(key,JSON.stringify(effects),{
-    onlyIf:revision==='0'?{etagDoesNotMatch:'*'}:{etagMatches:revision}
-  });
-  return saved?json({effects,revision:saved.etag}):json({error:'Hiệu ứng vừa được cập nhật. Mở lại bảng chỉnh để tải bản mới nhất.'},409);
-}
 async function qualityReportsRoute(request,bucket,team,canEdit,leader){
   const key=sharedRoot+'quality-reports/'+team+'.json';
   if(request.method==='GET'){
@@ -779,13 +746,12 @@ export default {
     const projectScheduleApi=url.pathname==='/api/project-schedule';
     const scheduleApi=projectScheduleApi||url.pathname==='/api/schedule';
     const overviewFieldsApi=url.pathname==='/api/overview-fields';
-    const appearanceEffectsApi=url.pathname==='/api/appearance-effects';
     const qualityReportsApi=/^\/api\/quality-reports\/(call-center|outbound)$/.exec(url.pathname);
     const formImage=/^\/api\/form-images\/([a-z0-9-]+)\/([a-f0-9-]+)$/.exec(url.pathname);
-    if(!leader&&!['GET','HEAD'].includes(request.method)&&(overviewFieldsApi||appearanceEffectsApi))return leaderOnly();
+    if(!leader&&!['GET','HEAD'].includes(request.method)&&overviewFieldsApi)return leaderOnly();
     if(!leader&&(legacyDocument||legacyAttachment||url.pathname==='/api/data/backup'))
       return json({error:'Chức năng này dành cho Admin.'},403);
-    if (!formImage && !qualityReportsApi && !appearanceEffectsApi && !overviewFieldsApi && !shrinkageApi && !scheduleApi && !documentApi && !legacyAttachment && url.pathname!==base && !url.pathname.startsWith(base+'/')) return new Response(null,{status:404});
+    if (!formImage && !qualityReportsApi && !overviewFieldsApi && !shrinkageApi && !scheduleApi && !documentApi && !legacyAttachment && url.pathname!==base && !url.pathname.startsWith(base+'/')) return new Response(null,{status:404});
     if((legacyDocument||legacyAttachment)&&(!user||request.method!=='GET'))
       return json({error:'Đăng nhập tài khoản ChatGPT để truy cập bản lưu cũ.'},401);
     const legacyUser=encodeURIComponent(user||'');
@@ -793,7 +759,6 @@ export default {
     try {
       if(formImage)return await formImageRoute(request,env.BUCKET,formImage[1],formImage[2],admin);
       if(qualityReportsApi)return await qualityReportsRoute(request,env.BUCKET,qualityReportsApi[1],admin,leader);
-      if(appearanceEffectsApi)return await appearanceEffectsRoute(request,env.BUCKET,admin);
       if(overviewFieldsApi)return await overviewFieldsRoute(request,env.BUCKET,admin);
       if(shrinkageApi)return await shrinkageRoute(request,env.BUCKET,admin,leader);
       if(scheduleApi)return await scheduleRoute(request,env.BUCKET,projectScheduleApi,leader);
