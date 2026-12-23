@@ -743,7 +743,12 @@ html:is([data-text-effect=white],[data-text-effect=solid]) :is(.hub-hero h1,.mod
 .admin-dialog .schedule-error:empty{display:none}
 .admin-actions .remove{color:light-dark(#a82636,#ffb4ba)}
 .admin-actions[hidden]{display:none}
-.side .admin-button[aria-pressed=true]{background:color-mix(in srgb,var(--workspace-ink) 16%,transparent);border-color:var(--workspace-icon)}
+.role-settings .work-body{display:flex;flex-direction:column;gap:.7rem}
+.role-choice{display:flex;align-items:center;gap:.8rem;text-align:start;width:100%;border:1px solid var(--bd);border-radius:var(--control-radius);background:var(--card);color:var(--fg);padding:.8rem 1rem}
+.role-choice>span:first-of-type{flex:1;min-width:0}
+.role-choice small{display:block;color:var(--mut);margin-top:.15rem;font-weight:400}
+.role-choice svg{flex:none;width:var(--action-icon);height:var(--action-icon);color:var(--ac);stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;fill:none}
+button.role-choice:hover{background:var(--tint)}
 .record-summary .admin-actions{margin:0 0 0 auto}
 @media(max-width:640px){.record-summary{flex-wrap:wrap}}
 .side nav.ticket-nav{gap:.2rem}
@@ -1149,7 +1154,14 @@ const dictionary=/* UI_DICTIONARY */{
   "Thêm, sửa hoặc xóa danh mục và bản ghi.": "Add, edit or delete categories and records.",
   "Thêm, sửa hoặc xóa trường tùy chỉnh trong từng mục.": "Add, edit or delete custom fields in each module.",
   "Tạo ít nhất một danh mục để quản lý trường và bản ghi.": "Create a category to manage fields and records.",
-  "Bật Admin": "Enable Admin",
+  "Phân quyền": "Permissions",
+  "Quyền Admin": "Admin access",
+  "Quyền Owner": "Owner access",
+  "Đổi mật khẩu Owner": "Change Owner password",
+  "Đăng nhập Owner": "Sign in as Owner",
+  "Đăng nhập Admin": "Sign in as Admin",
+  "Đăng xuất": "Sign out",
+  "Nhập dữ liệu": "Import data",
   "Chế độ Admin": "Admin mode",
   "Mật khẩu Admin": "Admin password",
   "Đổi mật khẩu Admin": "Change Admin password",
@@ -1607,7 +1619,9 @@ function adminEnabled(){
 }
 const mayManage=!hostedEdition||adminEnabled();
 const isLeader=!hostedEdition||(mayManage&&document.documentElement.dataset.role==='leader');
-const roleName=isLeader?'Leader/Manager':'Admin';
+// Existing session and API role identifiers stay unchanged.
+const permissionSettings=hostedEdition;
+const roleName=isLeader?'Owner':'Admin';
 const prefsIcons={
   salesforce:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 8h6m-6 4h4"/>',
   general:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="var(--card)"/><circle cx="15" cy="12" r="2" fill="var(--card)"/><circle cx="10" cy="17" r="2" fill="var(--card)"/>',
@@ -1646,36 +1660,78 @@ function leaveAdmin(){
   try{sessionStorage.removeItem(adminKey);}catch{}
   location.reload();
 }
-async function toggleAdmin(){
-  if(!mayManage)return adminDialog(false);
+async function signOutRole(){
+  if(!mayManage)return;
   try{
     const response=await window.fetch('/api/admin/logout',{method:'POST'});
     if(!response.ok)throw new Error();
     leaveAdmin();
-  }catch{alert(ui('Không thể thoát Admin. Vui lòng kiểm tra kết nối và thử lại.'));}
+  }catch{alert(ui('Không thể đăng xuất. Vui lòng kiểm tra kết nối và thử lại.'));}
 }
-function adminDialog(changing,fromSettings=false,manageEditor=false){
-  if(changing&&!isLeader)return;
-  const panel=modal(ui(manageEditor?'Phân quyền Admin':changing?'Đổi mật khẩu Leader/Manager':'Đăng nhập quản trị'),'schedule-form admin-dialog');
+function openPermissions(){
+  if(!permissionSettings)return;
+  const panel=modal(ui('Phân quyền'),'role-settings');
+  function entry(name,description,icon,run,active=false){
+    const node=h(run?'button':'div',{class:'role-choice'},[
+      toolIcon(icon),h('span',{},[h('strong',{text:ui(name)}),h('small',{text:ui(description)})]),
+      active?h('span',{class:'badge',text:ui('Đang dùng')}):run?toolIcon(prefsIcons.next):null
+    ]);
+    if(run){node.type='button';node.onclick=run;node.setAttribute('aria-label',ui(name));}
+    return node;
+  }
+  const owner=mayManage&&isLeader;
+  panel.body.append(
+    entry('Quyền Admin',owner?'Thêm và chỉnh sửa dữ liệu. Bấm để đặt mật khẩu hoặc thu hồi quyền Admin.':'Thêm và chỉnh sửa dữ liệu. Không được duyệt hoặc xóa.',
+      actionIcons.edit,owner?()=>adminDialog('editor',true):mayManage?null:()=>adminDialog('editor'),mayManage&&!owner),
+    entry('Quyền Owner','Phê duyệt đơn nghỉ, xử lý Ticket, quản lý dữ liệu và phân quyền.',
+      '<path d="M12 3 4 6v5c0 5 4 8 8 10 4-2 8-5 8-10V6zM8 12l3 3 5-6"/>',
+      mayManage?null:()=>adminDialog('leader'),owner),
+    entry('Đổi mật khẩu',owner?'Đổi mật khẩu đăng nhập của Owner.':'Đăng nhập bằng quyền Owner để đổi mật khẩu.',
+      actionIcons.lock,owner?()=>adminDialog('leader',true):null)
+  );
+  if(mayManage)panel.footer.append(h('button',{type:'button',text:ui('Đăng xuất')+' '+roleName,onclick:signOutRole}));
+  panel.footer.append(h('button',{type:'button',text:ui('Đóng'),onclick:()=>panel.node.close()}));
+}
+function openImportMenu(){
+  const panel=modal(ui('Nhập dữ liệu'));
+  panel.body.classList.add('hub-settings-actions');
+  if(!hubRoute&&supportsManagement){
+    const shared=actionButton(ui('Nhập hàng loạt'),'import',()=>{panel.node.close();importFromSettings()});
+    shared.disabled=!managerAvailable&&!canEdit;
+    panel.body.append(shared);
+  }
+  if(typeof openSalesforceSettings==='function'){
+    const open=()=>openSalesforceSettings(message=>{
+      panel.node.close();
+      if(!hubRoute){salesforceView?.reload();notice(message);return;}
+      const footer=document.querySelector('.hub-settings-actions')?.closest('dialog')?.querySelector('.work-actions');
+      if(footer){
+        footer.querySelector('[role=status]')?.remove();
+        footer.prepend(h('span',{class:'mut',role:'status',text:message}));
+      }
+    });
+    panel.body.append(h('button',{type:'button',onclick:open},[toolIcon(prefsIcons.salesforce),h('span',{text:'Salesforce'})]),
+      h('p',{class:'mut settings-hint',text:'Salesforce · Nạp hoặc xuất JSON, nhập từng dòng và quản lý danh mục trên trình duyệt này.'}));
+  }
+  panel.footer.append(h('button',{type:'button',text:ui('Đóng'),onclick:()=>panel.node.close()}));
+}
+function adminDialog(role,changing=false){
+  if(!permissionSettings||(changing&&!isLeader))return;
+  const manageEditor=changing&&role==='editor';
+  const title=changing?(manageEditor?'Quản lý quyền Admin':'Đổi mật khẩu Owner'):(role==='leader'?'Đăng nhập Owner':'Đăng nhập Admin');
+  const panel=modal(ui(title),'schedule-form admin-dialog');
   const form=h('form',{id:'admin-password-form',method:'post'});
   const field=(label,autocomplete)=>{
     const input=h('input',{type:'password',required:'',maxlength:'128',autocomplete});
     form.append(labeled(ui(label),input));
     return input;
   };
-  const role=h('select',{},[h('option',{value:'leader',text:'Leader/Manager'}),h('option',{value:'editor',text:'Admin'})]);
-  const hint=h('small',{class:'mut'});
-  const explain=()=>{hint.textContent=ui(role.value==='leader'&&!manageEditor?
-    'Duyệt đơn nghỉ, xử lý Ticket, xóa dữ liệu và phân quyền.':'Admin được thêm và chỉnh sửa dữ liệu. Quyền duyệt, xóa và cấu hình dành cho Leader/Manager.');};
-  role.onchange=explain;explain();
-  if(!changing)form.append(labeled(ui('Vai trò'),role));
-  if(!changing||manageEditor)form.append(hint);
-  const current=field(changing?'Mật khẩu Leader/Manager hiện tại':'Mật khẩu','current-password');
-  const next=changing&&field(manageEditor?'Mật khẩu Admin mới':'Mật khẩu mới','new-password');
+  const current=field(changing?'Mật khẩu Owner hiện tại':'Mật khẩu','current-password');
+  const next=changing&&field(manageEditor?'Mật khẩu Admin mới':'Mật khẩu Owner mới','new-password');
   const repeat=changing&&field('Nhập lại mật khẩu mới','new-password');
   if(changing){
     next.minLength=8;
-    form.append(h('small',{text:ui(manageEditor?'Dùng ít nhất 8 ký tự, khác mật khẩu Leader/Manager. Đổi mật khẩu sẽ kết thúc các phiên Admin cũ.':'Dùng ít nhất 8 ký tự. Sau khi đổi, mọi phiên Leader/Manager sẽ kết thúc.')}));
+    form.append(h('small',{text:ui(manageEditor?'Dùng ít nhất 8 ký tự, khác mật khẩu Owner. Đổi mật khẩu sẽ kết thúc các phiên Admin cũ.':'Dùng ít nhất 8 ký tự. Sau khi đổi, mọi phiên Owner sẽ kết thúc.')}));
   }
   const message=h('p',{class:'schedule-error',role:'alert'});
   const submit=h('button',{type:'submit',form:form.id,class:'p',text:ui(manageEditor?'Lưu mật khẩu Admin':changing?'Đổi mật khẩu':'Đăng nhập')});
@@ -1685,7 +1741,7 @@ function adminDialog(changing,fromSettings=false,manageEditor=false){
     if(submit.disabled||!current.reportValidity()||!confirm(ui('Tắt quyền Admin và kết thúc tất cả phiên Admin?')))return;
     saveRole(true);
   }}));
-  (changing?current:role).focus();
+  current.focus();
   form.onsubmit=event=>{
     event.preventDefault();
     saveRole(false);
@@ -1701,7 +1757,7 @@ function adminDialog(changing,fromSettings=false,manageEditor=false){
       if(!changing)sessionStorage.setItem(adminKey,'0');
       const response=await appFetch('/api/admin/'+(disable?'disable-editor':manageEditor?'editor':changing?'password':'login'),{
         method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({password:current.value,role:changing?'leader':role.value,next:changing&&!disable?next.value:undefined})
+        body:JSON.stringify({password:current.value,role:changing?'leader':role,next:changing&&!disable?next.value:undefined})
       });
       const result=await response.json();
       if(!response.ok||!result.ok){
@@ -1712,22 +1768,17 @@ function adminDialog(changing,fromSettings=false,manageEditor=false){
       form.reset();
       if(manageEditor){
         panel.node.close();
-        alert(ui(disable?'Đã thu hồi quyền Admin.':'Đã lưu. Chọn vai trò Admin khi đăng nhập bằng mật khẩu riêng.'));
+        alert(ui(disable?'Đã thu hồi quyền Admin.':'Đã lưu mật khẩu Admin.'));
       }else if(changing){
-        alert(ui('Đã đổi mật khẩu. Bấm Admin để mở lại bằng mật khẩu mới.'));
+        alert(ui('Đã đổi mật khẩu Owner. Mở Setting → Phân quyền → Quyền Owner để đăng nhập lại.'));
         leaveAdmin();
       }else{
         sessionStorage.setItem(adminKey,'1');
-        if(fromSettings)reloadInSettings();else location.reload();
+        reloadInSettings();
       }
     }catch{message.textContent=ui('Kiểm tra kết nối và quyền lưu dữ liệu trong trình duyệt rồi thử lại.');}
     finally{submit.disabled=false;}
   };
-}
-function adminButton(){
-  if(!hostedEdition)return null;
-  const label=mayManage?roleName+' · '+ui('Tắt chế độ quản trị'):'Admin · '+ui('Bật chế độ quản trị');
-  return h('button',{type:'button',class:'dock-button admin-button','aria-label':label,'aria-pressed':String(mayManage),title:label,onclick:toggleAdmin},[navIcon('<path d="M12 3 4 6v5c0 5 4 8 8 10 4-2 8-5 8-10V6z"/>'+(mayManage?'<path d="m8 12 3 3 5-6"/>':'<path d="M9 12h6m-3-3v6"/>')),h('span',{class:'dock-label',text:mayManage?(isLeader?'Leader ✓':'Admin ✓'):'Admin'})]);
 }
 function actionButton(label,icon,onclick,kind=''){
   return h('button',{type:'button',class:kind,onclick},[toolIcon(actionIcons[icon]),h('span',{text:ui(label)})]);
@@ -1852,6 +1903,18 @@ const ICON={
   pha:'<path d="M6 4h12l-1.3 14.1a2 2 0 0 1-2 1.9H9.3a2 2 0 0 1-2-1.9z"/><path class="glyph-fill" d="m6.7 11 1 7.2a2 2 0 0 0 2 1.8h4.6a2 2 0 0 0 2-1.8l1-7.2Z"/>',
   gt:'<circle class="glyph-fill" cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle class="glyph-fill" cx="17" cy="9" r="2.4"/><path d="M17 14a4.5 4.5 0 0 1 4.5 4.5"/>'
 };
+
+function defaultModuleIcon(id,label){
+  switch(norm(label).trim().replace(/\s+/g,' ')){
+    case 'cap nhat san pham':
+      return '<path class="glyph-fill" d="M12 21 3 16V7l9-5 9 5v5M3 7l9 5 9-5M12 12v9M7.5 4.5l9 5"/><path d="m16 18 2.7-2.7 2.8 2.7M18.7 15.5V22"/>';
+    case 'kich ban tu van':
+      return '<path class="glyph-fill" d="M6 3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-8l-6 4v-5a3 3 0 0 1-1-2V6a3 3 0 0 1 3-3Z"/><path d="M7.5 8.5h9m-9 4h6"/>';
+    case 'tra cuu salesforce':
+      return '<path class="glyph-fill" d="M8 18H6a4.5 4.5 0 0 1-.5-9 7 7 0 0 1 13.6-.8A4 4 0 0 1 22 12"/><circle cx="14.5" cy="15.5" r="4.1"/><path d="m17.5 18.5 3.5 3.5"/>';
+    default:return ICON[id]||ICON.bt;
+  }
+}
 
 const gearIcon='<path d="M10 3h4l.5 2.5 1.6.9 2.4-.8 2 3.4-1.9 1.7v1.9l1.9 1.7-2 3.4-2.4-.8-1.6.9-.5 2.5h-4l-.5-2.5-1.6-.9-2.4.8-2-3.4 1.9-1.7v-1.9L3.5 9l2-3.4 2.4.8 1.6-.9z"/><circle cx="12" cy="11.7" r="3"/>';
 let spreadsheetReady;
@@ -4188,7 +4251,7 @@ function setModuleDisclosure(button,expanded){
   button.setAttribute('aria-expanded',String(expanded));
   button.nextElementSibling.inert=!expanded;
 }
-function moduleNavButton(id){
+function moduleNavButton(id,icon){
   const button=h('button',{type:'button',class:'nv',onclick:()=>{
     const collapsed=document.documentElement.classList.contains('side-collapsed');
     if(projectSurvey?.active()||collapsed||!button.hasAttribute('aria-controls')){selectTab(id,!collapsed);return;}
@@ -4199,7 +4262,7 @@ function moduleNavButton(id){
     }
     button.focus();
   }},[
-    navIcon(ICON[id]||ICON.bt),
+    navIcon(icon),
     h('span'),
     h('span',{class:'module-chevron'},[toolIcon('<path d="m6 9 6 6 6-6"/>')])
   ]);
@@ -4215,7 +4278,8 @@ function drawTabs(){
   let cursor=nav.firstElementChild;
   for(const [id,label] of TABS){
     const active=id===tab, name=moduleText(id,label);
-    const node=existing.get(id)||moduleNavButton(id);
+    const icon=defaultModuleIcon(id,label);
+    const prior=existing.get(id),node=prior||moduleNavButton(id,icon);
     existing.delete(id);
     const button=node.firstElementChild,children=node.querySelector('.module-subcategories');
     const subcategories=moduleSubcategories(id);
@@ -4224,6 +4288,7 @@ function drawTabs(){
     button.setAttribute('aria-label',name);
     button.title=name;
     showNavIcon(button.firstElementChild,currentPrefs.icons['module:'+id]);
+    if(prior&&button.children[1].textContent!==name)button.firstElementChild.querySelector('svg').replaceWith(toolIcon(icon));
     button.children[1].textContent=name;
     button.children[2].toggleAttribute('hidden',!subcategories.length);
     children.replaceChildren();
@@ -4535,7 +4600,7 @@ function renderHub(section){
   ]);
   const home=overviewHomeLink();
   const navigation=h('nav',{'aria-label':ui('Các module vận hành')});
-  const dock=h('div',{class:'settings-dock'},[gear,adminButton()]);
+  const dock=h('div',{class:'settings-dock'},[gear]);
   const sidebar=h('aside',{id:'operations-sidebar',class:'side'},[
     h('div',{class:'sidebar-brand'},[brandLogo()]),home,navigation,dock,christmasScene(50)
   ]);
@@ -4625,14 +4690,8 @@ function renderHub(section){
       [ui('Giao diện'),appearanceIcon,()=>editPreference('theme')],
       [ui('Biểu tượng'),prefsIcons.icons,()=>editPreference('icons')],
       [ui('Ngôn ngữ'),prefsIcons.language,()=>editPreference('language')],
-      ...(typeof openSalesforceSettings==='function'?[['Cài đặt Salesforce',prefsIcons.salesforce,()=>openSalesforceSettings(message=>{
-        panel.footer.querySelector('[role=status]')?.remove();
-        panel.footer.prepend(h('span',{class:'mut',role:'status',text:message}));
-      })]]:[]),
-      ...(hostedEdition&&isLeader?[
-        [ui('Phân quyền Admin'),actionIcons.lock,()=>adminDialog(true,false,true)],
-        [ui('Đổi mật khẩu Leader/Manager'),actionIcons.lock,()=>adminDialog(true)]
-      ]:[]),
+      ...(typeof openSalesforceSettings==='function'?[[ui('Nhập dữ liệu'),actionIcons.import,openImportMenu]]:[]),
+      ...(permissionSettings?[[ui('Phân quyền'),actionIcons.lock,openPermissions]]:[]),
       ...(isLeader?[[ui('Quản Lý Module'),fieldsIcon,()=>manageFields(section)]]:[]),
       ...(isLeader&&Object.hasOwn(formLabelsByModule,section)?[
         [ui('Chỉnh Sửa Trường Biểu Mẫu'),fieldsIcon,()=>manageFields(section,true)]
@@ -4643,12 +4702,7 @@ function renderHub(section){
         [ui('Quản Lý Team'),fieldsIcon,()=>manageFields(section,true,'team')]
       ]:[]),
     ])panel.body.append(h('button',{type:'button',onclick:action},[toolIcon(icon),h('span',{text:name})]));
-    if(!mayManage){
-      const hint=ui('Đăng nhập Admin để thêm, sửa dữ liệu hoặc Leader/Manager để duyệt và quản lý.');
-      panel.body.append(h('p',{class:'mut settings-hint',text:hint}));
-    }
     panel.footer.append(h('button',{type:'button',text:ui('Đóng'),onclick:()=>panel.node.close()}));
-    if(!mayManage)panel.footer.append(h('button',{type:'button',class:'p',text:ui('Đăng nhập quản trị'),onclick:()=>adminDialog(false,true)}));
   }
   function editPreference(kind){
     const draft={...preferences,icons:{...preferences.icons}};
@@ -5225,7 +5279,7 @@ function importFromSettings(){
   if(!tab){categoryManager();return;}openImportTool();
 }
 const gear=h('button',{id:'settings-gear',class:'dock-button',type:'button','aria-expanded':'false','aria-label':'Setting'},[navIcon(gearIcon),h('span',{class:'dock-label',text:'Setting'})]);
-const dock=h('div',{class:'settings-dock'},[gear,adminButton()]);document.querySelector('.sfoot').before(dock);
+const dock=h('div',{class:'settings-dock'},[gear]);document.querySelector('.sfoot').before(dock);
 const sidebarToggle=initSidebarToggle(document.querySelector('.sidebar-shell'),'hotline-sidebar',closePrefsMenu);
 const preferenceMenu=h('div',{class:'preference-menu',hidden:'',id:'preference-menu'});
 gear.setAttribute('aria-controls',preferenceMenu.id);document.body.append(preferenceMenu);
@@ -5260,7 +5314,6 @@ function prefsDataActions(){
   return [
     [ui('Quản trị dữ liệu'),openDataEditor,dataAdminIcon,!managerAvailable],
     ...(hostedEdition?[[ui('Quản Lý Cấu Trúc'),()=>location.assign('/?quanly-module='+(outboundWorkspace?'outbound':'hotline')),dataAdminIcon,false]]:[]),
-    ['Import Data',importFromSettings,actionIcons.import,!managerAvailable&&!canEdit],
     ['Export Data',exportDialog,actionIcons.export,hostedFiles&&!managerAvailable]
   ];
 }
@@ -5286,12 +5339,9 @@ function renderPrefsMenu(){
   }
   preferenceMenu.append(section([
     row(ui('Cài đặt'),prefsIcons.general,()=>settingsDialog('general')),
-    ...(typeof openSalesforceSettings==='function'?[row('Cài đặt Salesforce',prefsIcons.salesforce,()=>openSalesforceSettings(message=>{
-      salesforceView?.reload();notice(message);
-    }))]:[])
+    ...(typeof openSalesforceSettings==='function'||supportsManagement?[row(ui('Nhập dữ liệu'),actionIcons.import,openImportMenu)]:[])
   ]),section([
-    hostedEdition&&isLeader?row(ui('Phân quyền Admin'),actionIcons.lock,()=>adminDialog(true,false,true)):null,
-    hostedEdition&&(isLeader||!mayManage)?row(ui(isLeader?'Đổi mật khẩu Leader/Manager':'Đăng nhập quản trị'),actionIcons.lock,()=>adminDialog(isLeader,true)):null,
+    permissionSettings?row(ui('Phân quyền'),actionIcons.lock,openPermissions):null,
     supportsManagement?row(ui('Dữ liệu'),dataAdminIcon,()=>navigate('data'),true):null,
     row(ui('Ngôn ngữ'),prefsIcons.language,()=>navigate('language'),true),
     row(ui('Hỗ trợ'),prefsIcons.help,()=>navigate('help'),true)
@@ -5315,7 +5365,7 @@ document.addEventListener('keydown',e=>{
   if(!preferenceMenu.hidden){closePrefsMenu();gear.focus();}
 });
 function iconSettings(draft,apply,customSlots){
-  const slots=customSlots??[...TABS.map(([id,label])=>['module:'+id,moduleText(id,label),ICON[id]||ICON.bt]),
+  const slots=customSlots??[...TABS.map(([id,label])=>['module:'+id,moduleText(id,label),defaultModuleIcon(id,label)]),
     ['settings','Setting',gearIcon]];
   const select=h('select',{},slots.map(([value,text])=>h('option',{value,text})));
   const field=h('input',{type:'url',placeholder:'https://',maxlength:2048});

@@ -42,6 +42,8 @@ await auth('login',{role:'leader',password:editorPass},null,403);
 for(const path of ['password','editor','disable-editor'])await auth(path,{password:editorPass,next:crypto.randomUUID()},editor,403);
 for(const [cookie,role] of [[leader,'leader'],[editor,'editor']]){
  const page=await (await call('/?khu=tickets','GET',null,cookie)).text();
+ assert.doesNotMatch(page,/Leader\/Manager|Leader ✓|adminButton\(/);
+ assert.match(page,/ui\('Phân quyền'\),actionIcons.lock,openPermissions/);
  assert.ok(page.includes('data-role="'+role+'" data-edition="site"'));
 }
 const leave='/api/shrinkage';
@@ -97,4 +99,10 @@ await auth('disable-editor',{password:leaderPass},leader);
 await call(leave,'GET',null,replacement,401);
 await auth('login',{role:'editor',password:next},null,403);
 await call(leave,'GET',null,leader);
-console.log('OK: Agent, Admin, Leader/Manager access, status changes, protected deletes, settings, rotation and revocation.');
+const newOwnerPass=crypto.randomUUID();
+await auth('password',{password:leaderPass,next:newOwnerPass},leader);
+await call(leave,'GET',null,leader,401);
+await auth('login',{role:'leader',password:leaderPass},null,403);
+const renewedOwner=await login('leader',newOwnerPass);
+await call(leave,'GET',null,renewedOwner);
+console.log('OK: Agent, Admin, Owner access, status changes, protected deletes, settings, rotation and revocation.');

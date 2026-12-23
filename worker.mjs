@@ -66,10 +66,10 @@ async function adminRoute(request,env,path){
   if(!['editor','leader'].includes(role))return json({error:'Vai trò không hợp lệ.'},400);
   const changing=path!=='login';
   if(changing&&(role!=='leader'||request.headers.get('X-Hotline-Admin')!=='1'||await sessionRole(request,env)!=='leader'))
-    return json({error:'Chỉ Leader/Manager được quản lý mật khẩu.'},403);
+    return json({error:'Chỉ Owner được quản lý mật khẩu.'},403);
   const credential=await adminCredential(env,role);
-  if(!credential)return json({error:'Leader/Manager chưa thiết lập mật khẩu Admin.'},403);
-  if(typeof password!=='string'||!password||password.length>128)return json({error:'Kiểm tra mật khẩu Admin.'},400);
+  if(!credential)return json({error:'Owner chưa thiết lập mật khẩu Admin.'},403);
+  if(typeof password!=='string'||!password||password.length>128)return json({error:'Kiểm tra mật khẩu của vai trò đã chọn.'},400);
   if(!equalHash(await passwordHash(password,credential.salt),credential.hash)){
     if(failedAttempts.size>=4096)failedAttempts.delete(failedAttempts.keys().next().value);
     failedAttempts.set(client,attempts?.until>Date.now()?{...attempts,count:attempts.count+1}:{count:1,until:Date.now()+60000});
@@ -156,7 +156,7 @@ async function storeInlineImages(data,bucket,writtenKeys){
   return stored;
 }
 const sharedDocuments=sharedRoot+'documents/';
-const leaderOnly=()=>json({error:'Thao tác này chỉ dành cho Leader/Manager.'},403);
+const leaderOnly=()=>json({error:'Thao tác này chỉ dành cho Owner.'},403);
 function retainsRecords(before,after){
   const ids=new Set(after.map(row=>row.id));
   return before.every(row=>ids.has(row.id));

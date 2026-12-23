@@ -307,7 +307,7 @@ async function loadRecords(){
  }catch{loadFailed=true}
  $('#manageTicketFields').hidden=!isLeader||loadFailed;
  reset(scope);$('#compose').disabled=$('#templates').disabled=loadFailed;
- $('#storage').textContent=loadFailed?'Chưa tải được Ticket.':isLeader?'Leader/Manager · Tất cả Ticket':staff?'Admin · Tất cả Ticket':'Ticket của tôi · Leader/Manager duyệt và xử lý'
+ $('#storage').textContent=loadFailed?'Chưa tải được Ticket.':isLeader?'Owner · Tất cả Ticket':staff?'Admin · Tất cả Ticket':'Ticket của tôi · Owner duyệt và xử lý'
 }
 function errorMsg(s){
  const el=$('#formError');if(!el)return notify(s);

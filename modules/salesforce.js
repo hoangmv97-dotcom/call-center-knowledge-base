@@ -44,7 +44,7 @@ function salesforceModel(){
       raw=localStorage.getItem(storageKey);
       return {raw,rows:parse(raw??'[]'),readError:''};
     }catch{
-      return {raw,rows:[],readError:'Không đọc được dữ liệu cục bộ. Kiểm tra quyền lưu trữ hoặc nạp lại JSON trong Setting → Cài đặt Salesforce.'};
+      return {raw,rows:[],readError:'Không đọc được dữ liệu cục bộ. Kiểm tra quyền lưu trữ hoặc nạp lại JSON trong Setting → Nhập dữ liệu → Salesforce.'};
     }
   }
   return {fields,parse,serialize,categories,search,storageKey,read};
@@ -123,7 +123,7 @@ function mountSalesforce(main){
     if(!matches.length){
       blank.replaceChildren(toolIcon(searchIcon),
         h('div',{},[h('strong',{text:rows.length?'Không tìm thấy kết quả':'Chưa có dữ liệu Salesforce'})]),
-        h('p',{text:readError||(rows.length?'Thử từ khóa khác hoặc chọn Tất cả danh mục.':'Mở Setting → Cài đặt Salesforce trên thanh bên để nạp tệp JSON hoặc nhập dữ liệu. Dữ liệu chỉ lưu trên trình duyệt này.')}));
+        h('p',{text:readError||(rows.length?'Thử từ khóa khác hoặc chọn Tất cả danh mục.':'Mở Setting → Nhập dữ liệu → Salesforce trên thanh bên để nạp tệp JSON hoặc nhập dữ liệu. Dữ liệu chỉ lưu trên trình duyệt này.')}));
       return;
     }
     let index=0;
@@ -193,7 +193,7 @@ function openSalesforceSettings(onSaved){
   const {fields,parse,serialize,categories,storageKey,read}=salesforceModel();
   const {rows,raw:base,readError}=read();
   const button=(text,onclick)=>h('button',{type:'button',text,onclick});
-  const m=modal('Cài đặt Salesforce','sf-settings');
+  const m=modal('Nhập dữ liệu Salesforce','sf-settings');
   const editor=h('textarea',{class:'sf-json',rows:8,spellcheck:'false','aria-label':'Dữ liệu JSON'});
   const file=h('input',{type:'file',accept:'.json,application/json','aria-label':'Nạp tệp JSON'});
   const info=h('p',{role:'status'}),error=h('div',{role:'alert'});
@@ -248,7 +248,7 @@ function openSalesforceSettings(onSaved){
     const text=serialize(draft);
     try{
       if(localStorage.getItem(storageKey)!==base){
-        error.textContent='Dữ liệu đã thay đổi ở cửa sổ khác. Xuất bản nháp rồi mở lại Cài đặt.';return;
+        error.textContent='Dữ liệu đã thay đổi ở cửa sổ khác. Xuất bản nháp rồi mở lại mục Nhập dữ liệu.';return;
       }
       if(base!==null&&text!==base&&!confirm('Thay dữ liệu đã lưu trên trình duyệt này bằng '+draft.length+' dòng trong bản nháp?'))return;
       localStorage.setItem(storageKey,text);

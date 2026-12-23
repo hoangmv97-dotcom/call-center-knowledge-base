@@ -26,14 +26,12 @@ const html=page
   .replace("input('attachment','','file','multiple')","input('attachment','','file','multiple disabled')")
   .replace("'+fileLimits()+'","Tệp đính kèm không khả dụng trong bản thử.")
   .replace('<script id="app">',()=>'<script id="app">\n'+api+'\n')
-  .replace(/function adminButton\(\)\{[\s\S]*?\n\}/,'function adminButton(){return null}')
+  .replace('const permissionSettings=hostedEdition;', 'const permissionSettings=false;')
   .replace(/function appFetch\(url,options=\{\}\)\{[\s\S]*?\n\}/,'function appFetch(url,options){return previewRequest(url,options)}')
   .replace("fetch('/api/overview-fields')","previewRequest('/api/overview-fields')")
-  .replace("hostedEdition&&isLeader?row(ui('Phân quyền Admin')","false?row(ui('Phân quyền Admin')")
-  .replace("hostedEdition&&(isLeader||!mayManage)?row","false?row")
   .replace(/<title>.*?<\/title>/,'<title>Bản thử nghiệm · Call Center Expertise</title>')
   .replace('<body>','<body><div role="note" style="padding:.35rem .65rem;text-align:center;background:var(--tint);color:var(--fg);font-size:.88rem"><b>Bản thử nghiệm '+version+'</b> · Chỉ dùng dữ liệu mẫu. Thay đổi lưu trên trình duyệt này.</div>');
-if(!html.includes('return previewRequest(url,options)')||!html.includes('function adminButton(){return null}')||!html.includes('data-edition="site"')||html.includes('/*HUB_MODULE*/')||html.includes('/*LAPSER_MODULE*/'))throw Error('Incomplete preview');
+if(!html.includes('return previewRequest(url,options)')||!html.includes('const permissionSettings=false;')||!html.includes('data-edition="site"')||html.includes('/*HUB_MODULE*/')||html.includes('/*LAPSER_MODULE*/'))throw Error('Incomplete preview');
 const app=html.match(/<script id="app">([\s\S]*?)<\/script>/)[1];
 new Script(app);
 for(const fn of ['renderHub','mountTickets','renderSchedule','renderShrinkage','renderQualityReports',

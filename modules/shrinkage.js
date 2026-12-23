@@ -287,7 +287,7 @@ function renderShrinkage(getConfig=()=>null){
           registrations.map(row=>row.id===id?data.registration:row):[data.registration,...registrations];
         if(!entry)resetFilters();
         refresh();
-        status.textContent=ui(!entry&&data.registration.status==='pending'?'Đã gửi đơn nghỉ. Chờ Leader/Manager duyệt.':'Đã lưu đăng ký.');
+        status.textContent=ui(!entry&&data.registration.status==='pending'?'Đã gửi đơn nghỉ. Chờ Owner duyệt.':'Đã lưu đăng ký.');
         clearTimeout(feedbackTimer);
         feedbackTimer=setTimeout(()=>{status.textContent='';feedbackTimer=null;},4500);
         if(!entry)try{sessionStorage.removeItem(draftKey);}catch{}

@@ -58,7 +58,7 @@ async function ticketApi(req,env,admin,leader){
    " AND r.kind IN ('ticket','template')";
  const settingsRoute=url.pathname==='/api/tickets/settings';
  if(settingsRoute&&(!leader||req.method!=='POST'||req.headers.get('origin')!==url.origin||req.headers.get('x-ticket')!=='1'))
-  return error('Chỉ Leader/Manager được quản lý trường Ticket.',403);
+  return error('Chỉ Owner được quản lý trường Ticket.',403);
  const settingsKey=sharedRoot+'ticket-settings.json';
  const stored=await env.BUCKET.get(settingsKey);
  const settings=stored?await new Response(stored.body).json():ticketDefaults();
@@ -137,7 +137,7 @@ async function ticketApi(req,env,admin,leader){
   if(row&&row.owner!==owner&&!['start','finish','flag'].includes(action))return error('Chỉ người tạo được sửa nội dung Ticket.',403);
   if(!leader){
    if(action==='finish'||action==='start'||(!action&&(old.status===2||Number(form.get('status'))!==(old.status??0))))
-    return error('Chỉ Leader/Manager được thay đổi trạng thái Ticket.',403)
+    return error('Chỉ Owner được thay đổi trạng thái Ticket.',403)
   }
   if(!action&&email){
    // This is the notification address only. Access stays tied to the authenticated owner ID.
