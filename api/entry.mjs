@@ -35,7 +35,8 @@ export default {
     const {method,headers:src} = request;
     const read = method === 'GET' || method === 'HEAD';
     const page = !target.pathname.startsWith('/api/');
-    if (!read && (page || !['POST','PUT'].includes(method))) return error(405,'Phương thức không hợp lệ.');
+    const deleteLeave = method === 'DELETE' && target.pathname === '/api/shrinkage';
+    if (!read && (page || (!deleteLeave && !['POST','PUT'].includes(method)))) return error(405,'Phương thức không hợp lệ.');
     // Check the browser origin before translating it for the Worker's same-origin guard.
     // Preview deployments must not mutate live records.
     if (!read && (url.origin !== production || src.get('origin') !== production ||

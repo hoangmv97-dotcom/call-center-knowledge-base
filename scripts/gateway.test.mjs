@@ -76,3 +76,19 @@ test('HEAD, 304, byte ranges and upstream redirects',async t=>{
   assert.equal(await r.text(),'PDF');
   assert.equal((await send('/')).status,502);
 });
+
+test('forward leave cancellation to role checks only for same-origin production requests',async t=>{
+  const mock=t.mock.method(globalThis,'fetch',async(url,init)=>{
+    assert.equal(url.pathname,'/api/shrinkage');
+    assert.equal(init.method,'DELETE');
+    assert.equal(init.headers.get('origin'),backend);
+    assert.equal(init.headers.get('x-hotline-admin'),'1');
+    assert.deepEqual(await new Response(init.body).json(),{id:'test'});
+    return new Response(null,{status:204});
+  });
+  const options={method:'DELETE',headers:{origin,'x-hotline-admin':'1'},body:JSON.stringify({id:'test'})};
+  assert.equal((await send('/api/shrinkage',options)).status,204);
+  assert.equal((await send('/api/data',options)).status,405);
+  assert.equal((await send('/api/shrinkage',options,'https://preview.invalid')).status,403);
+  assert.equal(mock.mock.callCount(),1);
+});

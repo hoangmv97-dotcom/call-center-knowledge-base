@@ -161,6 +161,35 @@ async function storeInlineImages(data,bucket,writtenKeys){
   }
   return stored;
 }
+// Keep each upload below the gateway request limit. Publish only a complete file.
+async function receiveUploadPart(request,bucket,key,id,name,type){
+  const params=new URL(request.url).searchParams;
+  const total=Number(params.get('total')),offset=Number(params.get('offset')),partSize=3*1024*1024;
+  if(!Number.isSafeInteger(total)||total<=partSize||total>limit)return json({error:'Dung lượng không hợp lệ.'},400);
+  const parts=Array.from({length:Math.ceil(total/partSize)-1},(_,i)=>sharedRoot+'pending/'+id+'/'+i);
+  const clear=()=>bucket.delete(parts);
+  if(params.get('cancel')==='1'){await clear();return new Response(null,{status:204});}
+  if(!params.has('offset')||!Number.isSafeInteger(offset)||offset<0||offset>=total||offset%partSize||
+    Number(request.headers.get('Content-Length'))!==Math.min(partSize,total-offset)||!request.body)
+    return json({error:'Phần tệp không hợp lệ.'},400);
+  if(offset+partSize<total){
+    await bucket.put(parts[offset/partSize],request.body,{customMetadata:{total:String(total)}});
+    return json({received:offset+partSize},202);
+  }
+  try{
+    const data=new Uint8Array(total);
+    for(const [index,path] of parts.entries()){
+      const part=await bucket.get(path);
+      if(part?.size!==partSize||part.customMetadata?.total!==String(total))return json({error:'Tệp tải lên chưa đủ. Hãy chọn lại tệp.'},409);
+      data.set(new Uint8Array(await part.arrayBuffer()),index*partSize);
+    }
+    const tail=new Uint8Array(await request.arrayBuffer());
+    if(tail.length!==total-offset)return json({error:'Tệp tải lên chưa đủ.'},400);
+    data.set(tail,offset);
+    const stored=await bucket.put(key,data,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:type},customMetadata:{name}});
+    return stored?json({id,name,size:total,type,remoteItem:'~uploads'},201):json({error:'ID tệp đã tồn tại.'},409);
+  }finally{await clear().catch(()=>{});}
+}
 const sharedDocuments=sharedRoot+'documents/';
 const leaderOnly=()=>json({error:'Thao tác này chỉ dành cho Owner.'},403);
 function retainsRecords(before,after){
@@ -195,10 +224,23 @@ async function documentRoute(request,bucket,root,prefix,backup,leader){
   if(!sameOrigin(request))return json({error:'Nguồn yêu cầu không hợp lệ.'},403);
   const conflict=()=>json({error:'Một cửa sổ khác đã lưu dữ liệu. Tải lại trang trước khi chỉnh sửa tiếp.'},409);
   if(request.headers.get('If-Match')!==revision)return conflict();
+  const single=new URL(request.url).searchParams.get('record')==='1';
+  const prior=(single||!leader)?validateDataset(pointers?await (await bucket.get(root+revision)).json():await initialData(bucket,prefix)):null;
   let data;
-  try{data=validateDataset(await request.json());}catch(error){return json({error:error.message},400);}
-  if(!leader){
-    const prior=validateDataset(pointers?await (await bucket.get(root+revision)).json():await initialData(bucket,prefix));
+  try{
+    const input=await request.json();
+    if(single){
+      const {originalId,record,fields}=input;
+      const index=originalId===null?-1:prior.items.findIndex(it=>it.id===originalId);
+      if(originalId!==null&&index<0)return conflict();
+      const items=prior.items.slice();
+      if(index<0)items.unshift(record);
+      else if(items[index].tab===record.tab)items[index]=record;
+      else{items.splice(index,1);items.push(record);}
+      data=validateDataset({...prior,items,...(fields===undefined?{}:{fields})});
+    }else data=validateDataset(input);
+  }catch(error){return json({error:error.message},400);}
+  if(!leader&&!single){
     // Admin can maintain knowledge-base content, but site settings stay Owner-only.
     const settings=({items,fields,tabs,parentOrder,...rest})=>JSON.stringify(rest);
     if(settings(prior)!==settings(data))return leaderOnly();
@@ -775,6 +817,7 @@ export default {
         const size=Number(request.headers.get('Content-Length')),ext=name.split('.').pop().toLowerCase();
         if(!name.includes('.') || !Object.hasOwn(types,ext) || new TextEncoder().encode(name).length>240 || /[\\/\u0000-\u001f\u007f]/.test(name))
           return json({error:'Tên hoặc định dạng tệp chưa được hỗ trợ.'},400);
+        if(url.searchParams.has('total'))return await receiveUploadPart(request,env.BUCKET,key,id,name,types[ext]);
         if(!Number.isSafeInteger(size)||size<=0||!request.body)return json({error:'Tệp trống hoặc thiếu kích thước.'},400);
         if(size>limit)return json({error:'Mỗi tệp tối đa 25 MB.'},413);
         const object=await env.BUCKET.put(key,request.body,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:types[ext]},customMetadata:{name}});

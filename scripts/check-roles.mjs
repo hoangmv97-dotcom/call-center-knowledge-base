@@ -3,16 +3,18 @@ import worker from '../dist/server/index.js';
 import assert from 'node:assert/strict';
 const origin='https://test.invalid',env=localStore(),objects=new Map();
 env.BUCKET={
+ async head(key){return this.get(key)},
  async get(key){
    const obj=objects.get(key);
-   return obj?{etag:obj.etag,body:new Response(obj.data).body,json:async()=>JSON.parse(obj.data),text:async()=>obj.data}:null
+   return obj?{...obj,key,arrayBuffer:async()=>new Response(obj.data).arrayBuffer(),body:new Response(obj.data).body,json:async()=>JSON.parse(obj.data),text:async()=>obj.data}:null
  },
- async put(key,data,{onlyIf}={}){
+ async put(key,data,{onlyIf,httpMetadata,customMetadata}={}){
+   if(data instanceof ReadableStream)data=new Uint8Array(await new Response(data).arrayBuffer());
    if(onlyIf?.etagMatches&&objects.get(key)?.etag!==onlyIf.etagMatches)return null;
    if(onlyIf?.etagDoesNotMatch==='*'&&objects.has(key))return null;
-   const etag=crypto.randomUUID();objects.set(key,{etag,data});return {etag}
+   const etag=crypto.randomUUID();const obj={etag,data,httpMetadata,customMetadata,size:data.byteLength??data.length};objects.set(key,obj);return obj
  },
- async delete(key){objects.delete(key)}
+ async delete(key){for(const k of [key].flat())objects.delete(k)}
 };
 const leaderPass=crypto.randomUUID(),editorPass=crypto.randomUUID(),salt='1'.repeat(32);
 const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(leaderPass),'PBKDF2',false,['deriveBits']);
@@ -76,6 +78,7 @@ await call(leave,'PUT',edited,null,403);
 for(const status of ['approved','rejected'])await call(leave,'PUT',{...edited,status},editor,403);
 const approved=(await (await call(leave,'PUT',{...edited,status:'approved'},leader)).json()).registration;
 assert.equal(approved.status,'approved');
+assert.equal((await (await call(leave)).json()).registrations[0].status,'approved');
 await call(leave,'PUT',{...approved,status:'pending'},editor,403);
 await call(leave,'PUT',{...approved,note:'changed'},editor,403);
 await call(leave,'DELETE',approved,leader,204);
@@ -94,7 +97,8 @@ for(const path of ['overview-fields','appearance-effects'])await call('/api/'+pa
 for(const path of ['/api/schedule','/api/project-schedule']){
  const shift={id:crypto.randomUUID(),date:'2026-12-24',team:'call-center',title:'Test',start:'09:00',end:'17:00'};
  await call(path,'PUT',[shift],editor,200,{'If-Match':'0'});
- const {revision}=await (await call(path)).json();
+ const {shifts,revision}=await (await call(path)).json();
+ assert.equal(shifts[0].id,shift.id);
  await call(path,'PUT',[],editor,403,{'If-Match':revision});
 }
 const qa='/api/quality-reports/outbound',week={week:'W51',overall:null,channels:[],agents:[{id:crypto.randomUUID(),name:'A',score:96}]};
@@ -129,6 +133,63 @@ await docSave({...doc.data,title:'Other'},removed.revision,403);
 await call('/api/data','PUT',doc.data,null,403,{'If-Match':removed.revision});
 await call('/api/data','PUT',doc.data,editor,403,{'If-Match':removed.revision,'X-Hotline-Admin':'0'});
 await call('/api/data/backup','GET',null,editor,403);
+// Persist edits to one knowledge-base record without rewriting other modules in the request.
+const single='/api/data?record=1',baseRecord=structuredClone(saved.data.items[0]);
+let current=removed.revision;
+async function writeOne(record,originalId=null){
+ const payload={record,originalId};
+ const response=await call(single,'PUT',payload,editor,200,{'If-Match':current});
+ current=(await response.json()).revision;
+ const state=await (await call('/api/data')).json();
+ assert.deepEqual(state.data.items.find(row=>row.id===record.id),record);
+ assert.deepEqual(state.data.items.find(row=>row.id===baseRecord.id),baseRecord);
+}
+for(const tab of saved.data.parentOrder){
+ const record={id:crypto.randomUUID(),title:'Thông báo thử',tab,cat:'Thử',desc:tab==='sp'?'Mã SP: A\nGiá bán: 388,800đ':'Nội dung'};
+ await writeOne(record);
+ await writeOne({...record,title:'Tiêu đề mới',desc:record.desc+' đã sửa'},record.id);
+}
+const uploadId=crypto.randomUUID(),fileName='Tài liệu thử.pdf',filePath='/api/attachments/~uploads/'+uploadId;
+const fileSize=7*1024*1024,partSize=3*1024*1024;
+const upload=(offset,bytes,cookie=editor)=>worker.fetch(new Request(origin+filePath+'?name='+encodeURIComponent(fileName)+'&total='+fileSize+'&offset='+offset,{
+ method:'PUT',headers:{origin,'Content-Length':String(bytes.length),...(cookie?{cookie,'X-Hotline-Admin':'1'}:{})},body:bytes
+}),env,{});
+assert.equal((await upload(0,Buffer.alloc(partSize),null)).status,403);
+assert.equal((await upload(2*partSize,Buffer.alloc(fileSize-2*partSize))).status,409);
+let attachment;
+for(let offset=0;offset<fileSize;offset+=partSize){
+ const chunk=Buffer.alloc(Math.min(partSize,fileSize-offset),offset/partSize+1);
+ const response=await upload(offset,chunk);
+ assert.equal(response.status,offset+partSize<fileSize?202:201);
+ if(response.status===201)attachment=await response.json();
+}
+assert.equal(attachment.size,fileSize);
+assert.equal(attachment.name,fileName);
+assert.equal([...objects.keys()].some(k=>k.includes('/pending/')),false);
+const file=Buffer.from(await (await call(filePath)).arrayBuffer());
+assert.equal(file.length,fileSize);
+assert.deepEqual([file[0],file[partSize],file.at(-1)],[1,2,3]);
+const product={id:crypto.randomUUID(),title:'Cập Nhật Sản Phẩm',tab:saved.data.parentOrder[0],attachments:[attachment]};
+await writeOne(product);
+await writeOne({...product,title:'Cập Nhật Sản Phẩm mới'},product.id);
+await call(single,'PUT',{record:product,originalId:product.id},null,403,{'If-Match':current});
+await call(single,'PUT',{record:product,originalId:product.id},editor,409,{'If-Match':removed.revision});
+await call(single,'PUT',{record:product,originalId:null},editor,400,{'If-Match':current});
+assert.equal((await (await call('/api/data')).json()).revision,current);
+console.log('OK: single-record creation and edits in '+saved.data.parentOrder.length+' sections, 7 MiB attachment round trip, rejected stale or incomplete writes.');
+const appearance='/api/appearance-effects',config='/api/overview-fields';
+const priorEffects=await (await call(appearance)).json();
+const effects={...priorEffects.effects,revision:priorEffects.revision};
+const effect=Object.keys(effects.christmas)[0];
+effects.christmas[effect]=!effects.christmas[effect];
+await call(appearance,'PUT',effects,leader);
+assert.equal((await (await call(appearance)).json()).effects.christmas[effect],effects.christmas[effect]);
+await call(config,'PUT',[{id:'shrinkage',name:'Đăng Ký Off',fields:[{id:crypto.randomUUID(),name:'Ghi chú',value:'Thử'}]}],leader,200,{'If-Match':'0'});
+assert.equal((await (await call(config)).json()).fields[0].fields[0].value,'Thử');
+const hotlineQA='/api/quality-reports/call-center';
+await call(hotlineQA,'PUT',{week,revision:'0'},editor);
+for(const path of [qa,hotlineQA])assert.equal((await (await call(path)).json()).weeks[0].week,week.week);
+console.log('OK: settings, QA for both teams, registrations, schedules and project read back after save.');
 const next=crypto.randomUUID();
 await auth('editor',{password:leaderPass,next},leader);
 await call(leave,'GET',null,editor,401);
