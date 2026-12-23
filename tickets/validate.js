@@ -42,6 +42,33 @@ function ticketChange(form,old,kind,settings=ticketDefaults()){
    v.responseHours=responseHours(settings,old,v.priority);
    const dep=settings.departments.findIndex(([id])=>id===v.department);
    if(dep<0||(old.department!==v.department&&inactiveOption(settings,'departments',dep)))return error('Chọn bộ phận tiếp nhận.');
+   const locks=settings.fixedFields||{};
+   for(const [key,prop] of [['agents','name'],['teams','team'],['departments','department'],['priorities','priority']]){
+    if(locks[key]==null)continue;
+    const fixed=key==='departments'?settings.departments[locks[key]][0]:locks[key];
+    if(v[prop]!==fixed&&(!old.id||v[prop]!==old[prop]))return error('Trường cố định đã thay đổi. Vui lòng kiểm tra lại Ticket.')
+   }
+   const schema=settings.customFields||[],previous=new Map((old.answers||[]).map(a=>[a.id,a]));
+   if(form.has('fieldRevision')&&str('fieldRevision')!==String(settings.revision))
+    return error('Cấu hình trường đã thay đổi. Làm mới danh sách và kiểm tra biểu mẫu trước khi lưu.');
+   if(schema.length||previous.size){
+    const answers=[];
+    for(const field of schema){
+     const before=previous.get(field.id);
+     previous.delete(field.id);
+     const value=field.type==='fixed'?(old.id&&before?.type==='fixed'?before.value:field.value):
+       form.has(field.id)?str(field.id).replaceAll('\r\n','\n'):before?.value||'';
+     if(field.required&&!value)return error('Vui lòng nhập '+field.label+'.');
+     if(value&&value!==before?.value){
+      if(field.type==='dropdown'&&!field.options.includes(value))return error('Chọn lại '+field.label+' trong danh sách.');
+      if(field.type==='short'&&!valid(value,255))return error(field.label+': nhập tối đa 255 ký tự trên một dòng.');
+      if(value.length>2000||value.includes('\0'))return error(field.label+': nhập tối đa 2.000 ký tự.')
+     }
+     if(value)answers.push({id:field.id,label:field.label,type:field.type,value})
+    }
+    // Retired fields remain readable on historical tickets.
+    v.answers=[...answers,...previous.values()]
+   }
    v.files=str('clearFiles')==='1'?[]:[...(old.files||[])];
    uploads=form.getAll('attachment').filter(f=>typeof f!=='string'&&f.name);
    const {fileCount,fileMB}=settings;
@@ -101,6 +128,41 @@ function validateTicketSettings(input,old){
  next.agentListManaged=Boolean(old.agentListManaged||old.agents.length||next.agents.length);
  next.strictAgent=input.strictAgent===true;
  check(!next.strictAgent||next.agents.length,'Thêm Agent trước khi bật chế độ chỉ chọn từ danh sách.');
+ // Keep a separate identity for each field so renaming it never reassigns old answers.
+ const custom=input.customFields??old.customFields??[];
+ check(Array.isArray(custom)&&custom.length<=30,'Mỗi biểu mẫu có tối đa 30 trường bổ sung.');
+ const ids=new Set(),names=new Set(['agent','team','email người tạo','bộ phận tiếp nhận','mức độ ưu tiên','trạng thái','hạn phản hồi','tiêu đề ticket','nội dung','đính kèm']);
+ next.customFields=custom.map(f=>{
+  check(typeof f?.id==='string'&&/^cf_[a-z0-9-]{8,48}$/.test(f.id)&&!ids.has(f.id));
+  ids.add(f.id);
+  const name=label(f.label);
+  check(!names.has(name.toLowerCase()),'Tên trường đã có trong biểu mẫu. Vui lòng chọn tên khác.');
+  names.add(name.toLowerCase());
+  check(['short','long','dropdown','fixed'].includes(f.type));
+  const item={id:f.id,label:name,type:f.type,required:f.type!=='fixed'&&f.required===true};
+  if(f.type==='dropdown'){
+   check(Array.isArray(f.options)&&f.options.length&&f.options.length<=100,name+': nhập từ 1 đến 100 lựa chọn.');
+   item.options=f.options.map(v=>label(v,150));
+   check(new Set(item.options.map(v=>v.toLowerCase())).size===item.options.length,name+': có lựa chọn trùng nhau.')
+  }
+  if(f.type==='fixed'){
+   check(typeof f.value==='string'&&f.value.trim()&&f.value.length<=2000&&!f.value.includes('\0'),name+': nhập nội dung cố định.');
+   item.value=f.value.trim()
+  }
+  return item
+ });
+ const locks=input.fixedFields??old.fixedFields??{};
+ next.fixedFields={};
+ for(const key of ['teams','departments','priorities']){
+  const i=locks[key];
+  if(i==null)continue;
+  check(Number.isInteger(i)&&i>=0&&i<next[key].length&&!inactiveOption(next,key,i),'Chọn giá trị cố định còn sử dụng.');
+  next.fixedFields[key]=i
+ }
+ if(locks.agents!=null){
+  next.fixedFields.agents=label(locks.agents);
+  next.strictAgent=false
+ }
  next.revision=old.revision+1;
  return next
 }

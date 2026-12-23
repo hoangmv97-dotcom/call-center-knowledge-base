@@ -1,5 +1,12 @@
-function mountTickets(container,navigation,staff,ticketFetch,isLeader){
+function mountTickets(container,navigation,staff,ticketFetch,isLeader,header){
  'use strict';
+ if(header){
+  // Follow the sticky header when the title wraps or role-specific tools change.
+  header.classList.add('ticket-header');
+  const measureHeader=()=>container.style.setProperty('--ticket-header-height',header.offsetHeight+'px');
+  measureHeader();
+  new ResizeObserver(measureHeader).observe(header,{box:'border-box'});
+ }
  /*TICKET_MODEL*/
  /*MAIL_TOOLS*/
  /*LOCAL_STORE*/
@@ -30,7 +37,11 @@ send:'M22 2L2 10l8 4 4 8zM10 14 22 2',
 };
 const sharedIcons={trash:actionIcons.remove,plus:actionIcons.add,edit:actionIcons.edit,mail:actionIcons.mail,download:actionIcons.export,refresh:actionIcons.refresh};
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(sharedIcons[k]||'<path d="'+paths[k]+'"/>')+'</svg>';
-root.querySelectorAll('i[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
+root.querySelectorAll('i[data-icon]').forEach(el=>{
+ const svg=icon(el.dataset.icon);
+ if(el.parentElement.classList.contains('icon-tool'))el.outerHTML=svg;
+ else el.innerHTML=svg;
+});
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
 
 const departments=ticketDepartments.map(([,name])=>name);
@@ -63,7 +74,7 @@ const normal=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').
 const fields={status:['Trạng thái',states],dep:['Bộ phận',departments],agent:['Agent',agents],priority:['Ưu tiên',priorities],team:['Team',teams]};
 function filtered(){
  const term=normal($('#q').value.trim());
- return tickets.filter(t=>match(t,scope)&&Object.keys(filters).every(k=>t[k]===filters[k])&&normal([code(t),'CSKH-'+padNumber(t.id),subjectLabel(t),t.to,t.cc,t.bcc,t.creatorEmail,t.name,departmentLabel(t)].join(' ')).includes(term)).sort((a,b)=>(a.time-b.time)*(ascending?1:-1))
+ return tickets.filter(t=>match(t,scope)&&Object.keys(filters).every(k=>t[k]===filters[k])&&normal([code(t),'CSKH-'+padNumber(t.id),subjectLabel(t),t.to,t.cc,t.bcc,t.creatorEmail,t.name,departmentLabel(t),...(t.answers||[]).map(a=>a.value)].join(' ')).includes(term)).sort((a,b)=>(a.time-b.time)*(ascending?1:-1))
 }
 function chart(group,k){
  const counts=Array(7).fill(0);for(let t of group){const days=Math.floor((Date.now()-t.created)/86400000);if(days>=0&&days<7)counts[6-days]++}
@@ -124,7 +135,7 @@ function render(){
  $('#heading').innerHTML=(scope==='all'?'Ticket đã lưu':labels[scope]||esc(departments[scope.slice(1)]))+' <small>'+list.length+'</small>';
  $('[data-act=export]').disabled=!list.length;
  $('#chips').innerHTML=Object.entries(filters).map(([k,v])=>btn('clear',fields[k][0]+' · '+esc(fields[k][1][v])+icon('x'),'chip','data-key="'+k+'"')).join('');
- $('#filter').innerHTML=icon('filter')+'Bộ lọc';$('#filter').classList.toggle('active',!!Object.keys(filters).length);
+ $('#filter').innerHTML=icon('filter');$('#filter').classList.toggle('active',!!Object.keys(filters).length);
  $('#sort').innerHTML='Cập nhật '+icon(ascending?'up':'down');$('#sort').parentElement.setAttribute('aria-sort',ascending?'ascending':'descending');
  $('#rows').innerHTML=list.slice((page-1)*8,page*8).map(t=>'<tr data-id="'+t.id+'"><td>'+btn('flag',icon('flag'),'flag'+(t.flag?' marked':''),'aria-label="'+(t.flag?'Bỏ cờ':'Gắn cờ')+' '+code(t)+'" aria-pressed="'+Boolean(t.flag)+'"')+'</td><td>'+btn('detail',esc(subjectLabel(t)),'subject')+'<div class="code">'+code(t)+(t.files.length?icon('clip'):'')+'</div></td><td>' +esc(departmentLabel(t))+'</td><td><span class="person">'+(t.name?avatar(t.agent)+esc(t.name):'Chưa phân công')+'</span></td><td>'+priority(t.priority)+'</td><td>'+state(t.status)+'</td><td><span class="rowTime">'+ticketTimes(t)+deleteButton(t,true)+'</span></td></tr>').join('')||(!tickets.length?'<tr><td colspan="7"><div class="empty">'+(loadFailed?'<p>Chưa tải được Ticket.</p>'+btn('reload','Tải lại'):'<h3>Tạo Ticket đầu tiên</h3><p>Chọn mẫu email bên dưới hoặc nhấn Tạo Ticket.</p>'+quickTemplates())+'</div></td></tr>':'<tr><td colspan="7"><div class="empty"><p>Không tìm thấy Ticket phù hợp.</p>'+btn('all','Xóa bộ lọc')+'</div></td></tr>');
  const pg=(p,name,desc)=>btn('page',name,'page'+(page===p?' on':''),'data-page="'+p+'" aria-label="'+desc+'" '+(p<1||p>pages?'disabled':''));
@@ -140,6 +151,11 @@ function opt(k,value,all=false){
 function optionList(k,value,all=false){
  const first=all?'<option value="">Tất cả</option>':k==='dep'?'<option value="">Chọn bộ phận</option>':'';
  const key={dep:'departments',team:'teams',status:'states',priority:'priorities'}[k];
+ const lock=all?null:settings.fixedFields?.[key];
+ if(lock!=null){
+  const id=editing?.[k]??lock;
+  return '<option value="'+id+'" selected>'+esc(fields[k][1][id])+'</option>'
+ }
  const auto=k==='status'&&!all&&!editing&&settings.removed.states.includes(0);
  return first+(auto?'<option value="">Tự động khi tạo Ticket</option>':'')+fields[k][1].map((x,i)=>{
   if(key&&inactiveOption(settings,key,i)){
@@ -165,7 +181,10 @@ function reset(s='all'){scope=s;page=1;filters={};$('#q').value='';ascending=fal
 function download(){
  const list=filtered();
  if(!list.length)return notify('Không có Ticket để xuất.');
- const values=[['Mã Ticket','Tiêu đề','Bộ phận','Agent','Team','Ưu tiên','Trạng thái','Cập nhật','Email nhận','CC','Nội dung','Ngày giờ mở','Ngày giờ đóng'],...list.map(t=>[code(t),t.subject,departments[t.dep]||'',t.name,teams[t.team],priorities[t.priority],states[t.status],fmt(t.time),t.to,t.cc,t.body,fmt(t.created),t.status===2&&t.closedAt!=null?fmt(t.closedAt):''])];
+ const columns=new Map((settings.customFields||[]).map(f=>[f.id,f.label]));
+ for(const t of list)for(const a of t.answers||[])if(!columns.has(a.id))columns.set(a.id,a.label);
+ const values=[['Mã Ticket','Tiêu đề','Bộ phận','Agent','Team','Ưu tiên','Trạng thái','Cập nhật','Email nhận','CC','Nội dung','Ngày giờ mở','Ngày giờ đóng',...columns.values()],...list.map(t=>[code(t),t.subject,departments[t.dep]||'',t.name,teams[t.team],priorities[t.priority],states[t.status],fmt(t.time),t.to,t.cc,t.body,fmt(t.created),t.status===2&&t.closedAt!=null?fmt(t.closedAt):'',
+  ...Array.from(columns.keys(),id=>t.answers?.find(a=>a.id===id)?.value||'')])];
  const str=values.map(row=>row.map(x=>'"'+(/^[\s]*[+=@-]/.test(x)?"'":"")+String(x).replaceAll('"','""')+'"').join(',')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+str],{type:'text/csv;charset=utf-8;'}));a.download='Ticket_CSKH.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
@@ -181,7 +200,7 @@ root.addEventListener('click',e=>{
  switch(d.act){
  case 'ticketSettings':openTicketSettings();break;
  case 'reload':loadRecords();break;
- case 'refresh':refreshTickets(true);break;
+ case 'refresh':loadFailed?loadRecords():refreshTickets(true);break;
  case 'legacy':showLegacy();break;
  case 'importLegacy':newTicket(null,'',false,legacyTickets[+d.index]);break;
  case 'blank':newTicket();break;
@@ -420,6 +439,28 @@ function bindRecipients(f,checkDuplicates){
   }
  }
 }
+function extraControls(prior={}){
+ const saved=new Map((editing?.answers||[]).map(a=>[a.id,a]));
+ return input('fieldRevision',settings.revision,'hidden')+(settings.customFields||[]).map(f=>{
+  const old=saved.get(f.id),value=prior[f.id]??old?.value??'';
+  const label=esc(f.label)+(f.required?' *':''),required=f.required?' required':'';
+  if(f.type==='fixed'){
+   const fixed=old?.type==='fixed'?old.value:f.value;
+   return field(label,'<textarea readonly rows="2" name="'+f.id+'">'+esc(fixed)+'</textarea>',true)
+  }
+  if(f.type==='dropdown'){
+   const options=[...f.options];
+   if(value&&value===old?.value&&!options.includes(value))options.push(value);
+   return field(label,'<select name="'+f.id+'"'+required+'><option value="">Chọn…</option>'+options.map(v=>
+    '<option value="'+esc(v)+'"'+(v===value?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select>')
+  }
+  if(f.type==='long')return field(label,'<textarea name="'+f.id+'" rows="3" maxlength="2000"'+required+'>'+esc(value)+'</textarea>',true);
+  return field(label,input(f.id,value,'text','maxlength="255"'+required))
+ }).join('')
+}
+function extraDetails(answers){
+ return (answers||[]).map(a=>detailPair(esc(a.label),'<span class="extraValue">'+esc(a.value||'—')+'</span>')).join('')
+}
 function newTicket(t=null,choice='',focusMail=false,source=null){
  editing=t;importing=source;
  const d=t||source||{},dep=d.dep??(scope.startsWith('d')?+scope.slice(1):filters.dep);
@@ -432,6 +473,7 @@ function newTicket(t=null,choice='',focusMail=false,source=null){
  field('Team *',opt('team',d.team??0))+field('Bộ phận tiếp nhận *',opt('dep',dep))+field('Mức độ ưu tiên *',opt('priority',d.priority??1))+
  (isLeader?field('Trạng thái',opt('status',d.status??0)):'<div class="stack">Trạng thái<span id="agentStatus">'+state(t?.status??0)+'</span>'+input('status',t?.status??(settings.removed.states.includes(0)?'':0),'hidden')+'</div>')+
  '<div class="stack">Hạn phản hồi<span class="note" id="due"></span></div>'+
+ '<div id="ticketExtras">'+extraControls()+'</div>'+
  field('Tiêu đề Ticket *',input('subject',d.subject,'text','required maxlength="150" placeholder="Nhập tiêu đề Ticket"'),true)+
  field('Nội dung *','<textarea name="body" rows="4" required maxlength="5000" placeholder="Nhập nội dung Ticket…">'+esc(d.body)+'</textarea>',true)+
  field('Đính kèm',input('attachment','','file','multiple')+'<small id="fileLimits" class="note">'+fileLimits()+'</small>',true)+
@@ -501,7 +543,8 @@ function peek(button){
   const details='<div class="info">'+detailPair('Email người tạo',esc(v.creatorEmail||'—'))+
    detailPair('Agent',esc(v.name||'—'))+detailPair('Team',esc(teams[v.team]))+
    detailPair('Bộ phận tiếp nhận',esc(departments[v.dep]||'—'))+detailPair('Mức độ ưu tiên',priority(+v.priority))+
-   detailPair('Trạng thái',state(+v.status))+detailPair('Hạn phản hồi',esc($('#due').textContent))+'</div>';
+   detailPair('Trạng thái',state(+v.status))+detailPair('Hạn phản hồi',esc($('#due').textContent))+
+   extraDetails((settings.customFields||[]).map(f=>({label:f.label,value:v[f.id]})))+'</div>';
   proof.innerHTML=details+envelope(v)+names.map(name=>'<div class="fileLink">'+icon('clip')+' '+esc(name)+'</div>').join('')
  }
  proof.hidden=!show;$('.draftFields').hidden=show;button.textContent=show?'Chỉnh sửa':'Xem trước';$('.inside').scrollTop=0
@@ -575,7 +618,7 @@ function attachmentPanel(t){
 function showTicket(t,justSaved=false){
  active=t;const h=responseHours(settings,t,t.priority),links=mailTools.link(t);
  const details='<div class="inline between">'+state(t.status)+priority(t.priority)+'</div>'+
- '<div class="info">'+detailPair('Agent · Team',esc(t.name||'Chưa phân công')+' · '+esc(teams[t.team]))+detailPair('Bộ phận',esc(departmentLabel(t)))+detailPair('Email người tạo',esc(t.creatorEmail||'Chưa có'))+detailPair('Ngày giờ mở',fmt(t.created))+detailPair('Ngày giờ đóng',closeLabel(t))+detailPair('Cập nhật lần cuối',fmt(t.time))+detailPair('Hạn phản hồi · '+h+' giờ',fmt(t.created+h*3600000))+'</div>';
+ '<div class="info">'+detailPair('Agent · Team',esc(t.name||'Chưa phân công')+' · '+esc(teams[t.team]))+detailPair('Bộ phận',esc(departmentLabel(t)))+detailPair('Email người tạo',esc(t.creatorEmail||'Chưa có'))+detailPair('Ngày giờ mở',fmt(t.created))+detailPair('Ngày giờ đóng',closeLabel(t))+detailPair('Cập nhật lần cuối',fmt(t.time))+detailPair('Hạn phản hồi · '+h+' giờ',fmt(t.created+h*3600000))+extraDetails(t.answers)+'</div>';
  const notice=justSaved?'<p class="confirmed" role="status">Đã lưu Ticket.</p>':'';
  const addMail=t.mine!==false&&(isLeader||t.status!==2)&&!hasMail(t)?btn('addMail',icon('plus')+'Thêm email'):'';
  const ping=isLeader&&t.status===2?btn('resolutionMail',icon('mail')+'Báo đã xử lý'):'';

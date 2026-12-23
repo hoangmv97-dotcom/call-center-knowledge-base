@@ -1,6 +1,7 @@
 const manager=$('#fieldManager');
 const suggestions=values=>values.map(v=>'<option value="'+esc(v)+'"></option>').join('');
 function agentControl(value){
+ if(settings.fixedFields?.agents!=null)return input('name',editing?.name||settings.fixedFields.agents,'text','readonly');
  if(!settings.strictAgent){
   const names=settings.agentListManaged||settings.agents.length?settings.agents:agents;
   return input('name',value,'text','required maxlength="80" list="names" placeholder="Nhập hoặc chọn tên Agent"')+
@@ -51,6 +52,12 @@ function applySettings(config){
   for(const key of ['team','dep','priority','status']){
    if(f[key].tagName==='SELECT')f[key].innerHTML=optionList(key,f[key].value===''?null:+f[key].value)
   }
+  const extra=$('#ticketExtras');
+  if(extra&&f.namedItem('fieldRevision')){
+   const prior=Object.fromEntries(new FormData(dlg.querySelector('form')));
+   extra.innerHTML=extraControls(prior);
+   errorMsg('Cấu hình trường đã thay đổi. Hãy kiểm tra lại thông tin Ticket trước khi lưu.')
+  }
   $('#agentInput').innerHTML=agentControl(f.namedItem('name').value);
   const prior=f.namedItem('creatorEmail').value;
   $('#creatorControl').innerHTML=creatorControl(prior);
@@ -68,6 +75,7 @@ function applySettings(config){
 function openTicketSettings(){
  if(!isLeader||working||loadFailed||manager.open)return;
  const initial=settings,draft=structuredClone(initial);
+ draft.customFields??=[];draft.fixedFields??={};
  // Plain suggestions have no IDs. Offer undo until save without keeping deleted contact data.
  const discarded={agents:[],emails:[]};
  const groups={
@@ -81,16 +89,67 @@ function openTicketSettings(){
  };
  manager.innerHTML='<header class="cap"><h2 id="managerTitle">'+icon('edit')+'Quản lý trường Ticket</h2>'+
  '<button type="button" class="close" aria-label="Đóng">'+icon('x')+'</button></header>'+
- '<form><div class="inside"><div class="fields">'+field('Chọn trường','<select id="groupKey">'+
- Object.entries(groups).map(([key,[name]])=>'<option value="'+key+'">'+name+'</option>').join('')+
- '</select>',true)+'</div><section id="choices"></section></div>'+
+ '<form><div class="inside"><div class="fields fieldPicker">'+field('Chọn trường','<select id="groupKey"></select>')+
+ btn('addField',icon('plus')+'Thêm trường','btn','id="addTicketField"')+'</div><section id="choices"></section></div>'+
  '<div class="notice" role="alert" hidden></div><footer class="foot"><button type="button" class="btn">Hủy</button>'+
  submit('Lưu thay đổi')+'</footer></form>';
  const group=$('#groupKey'),choices=$('#choices'),notice=manager.querySelector('.notice');
  const dismiss=()=>manager.close();
  manager.querySelector('.close').onclick=manager.querySelector('footer .btn').onclick=dismiss;
  manager.oncancel=e=>{if(working)e.preventDefault()};
+ function custom(){return draft.customFields.find(f=>f.id===group.value)}
+ function refreshGroup(id){
+  group.innerHTML=Object.entries(groups).map(([key,[name]])=>'<option value="'+key+'">'+name+'</option>').join('')+
+   draft.customFields.map(f=>'<option value="'+f.id+'">'+esc(f.label||'Trường mới')+'</option>').join('');
+  group.value=id;
+  notice.hidden=true;draw()
+ }
+ $('#addTicketField').onclick=()=>{
+  if(draft.customFields.length>=30){notice.textContent='Mỗi biểu mẫu có tối đa 30 trường bổ sung.';notice.hidden=false;return}
+  const f={id:'cf_'+crypto.randomUUID(),label:'',type:'short',required:false};
+  draft.customFields.push(f);refreshGroup(f.id);choices.querySelector('[data-custom=label]').focus()
+ };
+ function typeMenu(types,current){
+  const labels={short:'Văn bản ngắn',long:'Văn bản dài',dropdown:'Danh sách thả xuống',fixed:'Nội dung cố định'};
+  return field('Kiểu trường','<select data-mode="type">'+types.map(t=>'<option value="'+t+'"'+(current===t?' selected':'')+'>'+labels[t]+'</option>').join('')+'</select>')
+ }
+ function drawCustom(f){
+  const extra=f.type==='dropdown'?field('Danh sách lựa chọn','<textarea data-custom="options" rows="5" placeholder="Mỗi dòng một lựa chọn" required>'+esc((f.options||[]).join('\n'))+'</textarea><small class="note">Mỗi dòng một lựa chọn, tối đa 100 lựa chọn.</small>',true):
+    f.type==='fixed'?field('Nội dung cố định','<textarea data-custom="value" rows="3" maxlength="2000" required>'+esc(f.value)+'</textarea><small class="note">Người tạo chỉ có thể xem nội dung này.</small>',true):'';
+  choices.innerHTML='<div class="fields">'+field('Tên trường','<input data-custom="label" maxlength="80" required placeholder="Nhập tên trường" value="'+esc(f.label)+'">')+
+   typeMenu(['short','long','dropdown','fixed'],f.type)+extra+'</div>'+
+   '<div class="inline between">'+(f.type==='fixed'?'<span></span>':'<label class="strict"><input type="checkbox" data-custom="required" '+(f.required?'checked':'')+'>Bắt buộc</label>')+
+   btn('removeField',icon('trash'),'icon-tool remove','title="Xóa trường" aria-label="Xóa trường"')+'</div>';
+  choices.querySelector('[data-act=removeField]').onclick=()=>{
+   if(f.label&&!confirm('Gỡ trường “'+f.label+'” khỏi biểu mẫu? Dữ liệu đã lưu trên Ticket cũ vẫn được giữ.'))return;
+   draft.customFields.splice(draft.customFields.indexOf(f),1);
+   refreshGroup('agents')
+  }
+ }
+ function sourceMenu(key){
+  if(!['teams','departments','priorities','agents'].includes(key))return '';
+  const agent=key==='agents',fixed=draft.fixedFields[key];
+  const types=agent?['short','dropdown','fixed']:['dropdown','fixed'];
+  const mode=fixed!=null?'fixed':agent&&!draft.strictAgent?'short':'dropdown';
+  const value=mode!=='fixed'?'':field('Giá trị cố định',agent?
+   '<input required maxlength="80" data-prop="fixed" value="'+esc(fixed)+'">':
+   '<select data-prop="fixed" required><option value="">Chọn giá trị</option>'+draft[key].map((item,i)=>
+    inactiveOption(draft,key,i)?'':'<option value="'+i+'"'+(fixed===i?' selected':'')+'>'+esc(key==='departments'?item[1]:item)+'</option>').join('')+'</select>');
+  return '<div class="fields">'+typeMenu(types,mode)+value+'</div>'
+ }
+ choices.onchange=e=>{
+  if(!e.target.dataset.mode)return;
+  const key=group.value,mode=e.target.value,f=custom();
+  if(f)f.type=mode;
+  else{
+   if(key==='agents')draft.strictAgent=mode==='dropdown';
+   if(mode==='fixed')draft.fixedFields[key]=key==='agents'?(draft.agents[0]||''):draft[key].findIndex((_,i)=>!inactiveOption(draft,key,i));
+   else delete draft.fixedFields[key]
+  }
+  draw()
+ };
  function draw(){
+  const f=custom();if(f)return drawCustom(f);
   const key=group.value,list=draft[key],indexed=key in draft.hidden;
   const numeric=(value,k,max,label)=>'<input type="number" min="1" max="'+max+'" required aria-label="'+label+'" data-prop="'+k+'" value="'+value+'">';
   const hint='<p class="note">'+groups[key][1]+'</p>';
@@ -100,7 +159,8 @@ function openTicketSettings(){
    return
   }
   const dep=key==='departments',sla=key==='priorities';
-  const strict=key==='agents'?'<label class="strict"><input type="checkbox" data-prop="strictAgent" '+(draft.strictAgent?'checked':'')+'> Chỉ chọn Agent trong danh sách</label>':'';
+  const menu=sourceMenu(key);
+  if(key==='agents'&&draft.fixedFields.agents!=null){choices.innerHTML=menu;return}
   const title=item=>dep?item[1]:item;
   const removed=indexed?draft.removed[key]:[];
   const trash=indexed?removed.map(i=>[i,title(list[i])]):discarded[key].map((v,i)=>[i,v]);
@@ -118,7 +178,7 @@ function openTicketSettings(){
      (dep?'<input data-prop="code" required aria-label="Mã bộ phận '+(i+1)+'" placeholder="Mã" maxlength="6" value="'+esc(item[3])+'" '+(fixed?'readonly':'')+'>':
      sla?numeric(draft.hours[i],'hours',8760,'Hạn phản hồi '+(i+1)):'')+tools(i,hidden,fixed)+'</div>'
   }).join('');
-  choices.innerHTML=hint+strict+
+  choices.innerHTML=menu+hint+
    (rows&&(dep||sla)?'<div class="optionRow note"><span>Tên lựa chọn</span><span>'+(dep?'Mã':'Số giờ')+'</span><span></span></div>':'')+
    rows+'<button type="button" class="btn" data-change="add">'+icon('plus')+'Thêm lựa chọn</button>'+
    (trash.length?'<details class="optionTrash"><summary>Đã xóa ('+trash.length+')</summary>'+
@@ -129,18 +189,27 @@ function openTicketSettings(){
  group.onchange=()=>{notice.hidden=true;draw()};
  choices.oninput=e=>{
   const el=e.target,key=group.value,i=Number(el.closest('[data-i]')?.dataset.i),prop=el.dataset.prop;
-  if(prop==='label'){
+  const attr=el.dataset.custom,f=custom();
+  if(f&&attr){
+   f[attr]=attr==='required'?el.checked:attr==='options'?el.value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean):el.value;
+   if(attr==='label')group.selectedOptions[0].textContent=el.value||'Trường mới';
+   return
+  }
+  if(prop==='fixed')draft.fixedFields[key]=key==='agents'?el.value:Number(el.value);
+  else if(prop==='label'){
    if(key==='departments')draft[key][i][1]=el.value;
    else draft[key][i]=el.value
   }else if(prop==='code')draft[key][i][3]=el.value.toUpperCase();
   else if(prop==='hours')draft.hours[i]=Number(el.value);
-  else if(prop==='strictAgent')draft.strictAgent=el.checked;
   else if(prop==='fileCount'||prop==='fileMB')draft[prop]=Number(el.value)
  };
  choices.onclick=e=>{
   const button=e.target.closest('[data-change]');if(!button)return;
   const key=group.value,action=button.dataset.change,row=button.closest('[data-i]'),i=Number(row?.dataset.i);
   const list=draft[key],indexed=key in draft.removed;
+  if((action==='remove'||action==='toggle')&&draft.fixedFields[key]===i){
+   notice.textContent='Đổi giá trị cố định trước khi ẩn hoặc xóa lựa chọn này.';notice.hidden=false;return
+  }
   notice.hidden=true;
   if(action==='edit'){
    const control=row.querySelector('[data-prop="label"]');
@@ -158,6 +227,7 @@ function openTicketSettings(){
     draft.hidden[key]=draft.hidden[key].filter(id=>id!==i)
    }else{
     const [item]=list.splice(i,1);
+    if(indexed&&draft.fixedFields[key]>i)draft.fixedFields[key]--;
     if(!indexed&&item.trim())discarded[key].push(item);
     if(key==='priorities')draft.hours.splice(i,1)
    }
@@ -178,6 +248,11 @@ function openTicketSettings(){
   e.preventDefault();if(working)return;
   working=true;manager.inert=true;
   try{
+   for(const f of draft.customFields){
+    if(!f.label.trim()||(f.type==='dropdown'&&!f.options?.length)||(f.type==='fixed'&&!f.value?.trim())){
+     refreshGroup(f.id);throw Error('Nhập đủ tên và nội dung của trường.')
+    }
+   }
    const data=new FormData();data.set('settings',JSON.stringify(draft));
    const result=await records('settings',data);
    mutation++;applySettings(result);render();manager.close();
@@ -185,5 +260,5 @@ function openTicketSettings(){
   }catch(err){notice.textContent=err.message;notice.hidden=false}
   finally{manager.inert=false;working=false}
  };
- draw();manager.showModal();group.focus()
+ refreshGroup('agents');manager.showModal();group.focus()
 }

@@ -652,3 +652,37 @@ console.log('OK: signed-in creator dropdown, persisted address, owner isolation,
  }finally{Date.now=realNow}
 }
 console.log('OK: ticket timestamps, midnight in Vietnam, edits, flags, reopen, reclose and legacy display.');
+
+// Shared custom fields are separate from workflow fields and bound to stable IDs.
+{
+ const current=(await(await visit(agent1,'?fields=1')).json()).settings;
+ const defs=[
+  {id:'cf_11111111',label:'Kênh',type:'dropdown',options:['Gọi','Chat'],required:true},
+  {id:'cf_22222222',label:'Mã đơn',type:'short'},
+  {id:'cf_33333333',label:'Ghi chú',type:'long'},
+  {id:'cf_44444444',label:'Hướng dẫn',type:'fixed',value:'Theo quy trình'}
+ ];
+ const params={...current,customFields:defs,fixedFields:{agents:'Agent A',teams:2,departments:15,priorities:3}};
+ for(const invalid of [{...defs[0],options:[]},{...defs[0],options:['A','a']},{...defs[0],type:'unknown'},{...defs[1],label:'Team'}]){
+  assert.equal((await postSettings({...params,customFields:[invalid]})).status,400)
+ }
+ assert.equal((await postSettings(params,agent1)).status,403);
+ const config=await postSettings(params);
+ assert.equal(config.status,200);
+ const saved=await config.json();
+ assert.deepEqual((await(await visit(agent2,'?fields=1')).json()).settings.customFields,saved.customFields);
+ const data={...custom,fieldRevision:saved.revision,cf_11111111:'Chat',cf_22222222:'M1',cf_33333333:'A\nB',cf_44444444:'Other'};
+ for(const patch of [{name:'Agent B'},{priority:0},{department:'brand'},{cf_11111111:''},{cf_11111111:'Other'},{cf_22222222:'A\nB'},{cf_33333333:'x'.repeat(2001)},{fieldRevision:current.revision}]){
+  assert.equal((await visit(agent1,'',{...data,...patch})).status,400)
+ }
+ const created=await visit(agent1,'',data);
+ assert.equal(created.status,200);
+ const item=await created.json();
+ assert.deepEqual(item.answers.map(a=>a.value),['Chat','M1','A\nB','Theo quy trình']);
+ const revised=await(await postSettings({...saved,customFields:[defs[0],{...defs[1],label:'Mã mới',type:'long'},{...defs[3],value:'Khác'}]})).json();
+ const changed=await visit(agent1,'/'+item.id,{...data,fieldRevision:revised.revision,cf_22222222:'M2\nM3',version:item.version});
+ assert.equal(changed.status,200);
+ const read=(await(await visit(agent1)).json()).find(t=>t.id===item.id);
+ assert.deepEqual(read.answers.map(a=>[a.label,a.value]),[['Kênh','Chat'],['Mã mới','M2\nM3'],['Hướng dẫn','Theo quy trình'],['Ghi chú','A\nB']]);
+ console.log('OK: custom fields, fixed values, validation, permission, stale forms and historical answers.');
+}

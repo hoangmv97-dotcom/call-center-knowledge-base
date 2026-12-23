@@ -436,6 +436,7 @@ html[data-mode=dark] .prefs-dialog{
 .display-sizes button{justify-self:start}
 .hub-app .hub{width:100%;margin:0}
 .hub-app .hub-hero{margin-bottom:.8rem}
+@media(max-height:540px){.hub-app .ticket-header{position:static}}
 .hub-app .hub-hero[hidden]{display:none}
 .hub-app .hub-hero h1{margin:0;text-align:start;font-size:calc(1.55 * var(--text-unit));line-height:1.25}
 .hub-app .module-search input{
@@ -4815,7 +4816,7 @@ function renderHub(section){
   initSidebarToggle(shell,sidebar.id).refresh();
   const active=modules().find(([id])=>id===section&&id!=='hotline');
   const getConfig=()=>fields.find(({id})=>id===section);
-  if(active?.[0]==='tickets')mountTickets(body,navigation,mayManage,appFetch,isLeader);
+  if(active?.[0]==='tickets')mountTickets(body,navigation,mayManage,appFetch,isLeader,header);
   if(active?.[0]==='schedule')body.append(renderSchedule(false,getConfig));
   if(active?.[0]==='project')body.append(renderSchedule(true,getConfig));
   if(active?.[0]==='shrinkage')body.append(renderShrinkage(getConfig));
