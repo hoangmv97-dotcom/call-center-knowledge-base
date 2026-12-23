@@ -191,3 +191,18 @@ table:has(.deleteIcon) th:last-child{padding-right:calc(.4rem + var(--action-siz
 #fieldManager .inside{align-content:start}
 #fieldManager textarea{resize:vertical;line-height:1.4}
 @media(max-width:600px){#fieldManager .fields{grid-template-columns:minmax(0,1fr)}}
+.templateBar,.templateTools{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+.templateBar{justify-content:space-between;margin-bottom:.75rem}
+.templateBar .note{flex:1 1 13rem;line-height:1.4}
+.templates h3{font-size:var(--text-unit);color:var(--ac);margin-block:.9rem .2rem}
+.templates .pick{min-width:0;padding:.4rem .5rem}
+.templates .pickRow{padding:.4rem 0;gap:.5rem}
+.templateTools{justify-content:flex-end}
+:is(.composeMail,.editTemplate) .fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+:is(.composeMail,.editTemplate) textarea{line-height:1.45}
+#mailInsert:empty{display:none}
+#mailInsert button{justify-self:start}
+@media(max-width:620px){
+ .templates .pickRow{display:grid;grid-template-columns:minmax(0,1fr)}
+ :is(.composeMail,.editTemplate) .fields{grid-template-columns:minmax(0,1fr)}
+}

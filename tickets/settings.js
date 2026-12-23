@@ -44,7 +44,9 @@ function applySettings(config){
  teams.splice(0,teams.length,...config.teams);
  ticketDepartments.splice(0,ticketDepartments.length,...config.departments);
  departments.splice(0,departments.length,...ticketDepartments.map(d=>d[1]));
+ const changedFields=JSON.stringify(settings.customFields||[])!==JSON.stringify(config.customFields||[]);
  settings=config;
+ if(changedFields&&dlg.open&&['composeMail','editTemplate'].includes(view))mailInsertControls();
  drawDepartments();
  // Update the controls in place so the message, recipients and file input survive.
  if(dlg.open&&view==='draftTicket'){

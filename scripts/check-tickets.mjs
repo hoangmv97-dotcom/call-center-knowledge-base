@@ -452,7 +452,13 @@ console.log('OK: admin review of uploaded copies, attachments and invalid sessio
 
 // Deletion must work across owners without exposing other users' templates or recycling IDs.
 assert.doesNotMatch(dlg.innerHTML,/data-act="ticketSettings"/);
-assert.equal(nodes['#manageTicketFields'].hidden,true);
+assert.doesNotMatch(readFileSync('tickets/view.html','utf8'),/data-act="ticketSettings"/);
+click('templates');
+assert.doesNotMatch(dlg.innerHTML,/data-act="ticketSettings"/);
+assert.match(dlg.innerHTML,/Thêm mẫu/);
+assert.match(dlg.innerHTML,/data-act="composeMail"/);
+assert.match(dlg.innerHTML,/data-act="editTemplate"/);
+dlg.close();
 assert.doesNotMatch(nodes['#rows'].innerHTML,/data-act="deleteTicket"/);
 assert.equal((await visit(agent1,'/'+raised.id,{version:2,action:'delete'})).status,403);
 assert.equal((await visit(teamAdmin,'/'+raised.id,{version:1,action:'delete'})).status,409);
@@ -518,7 +524,9 @@ dlg.close();
 const fieldUI=await mount(el(),el(),true,adminFetch,true);
 assert.equal(fieldUI.code(fieldUI.find(extra.id)),'CC-VH-000001');
 assert.equal(fieldUI.code(fieldUI.find(replacement.id)),'CC-PR-000002');
-assert.equal(nodes['#manageTicketFields'].hidden,false);
+click('templates');
+assert.match(dlg.innerHTML,/data-act="ticketSettings"/);
+dlg.close();
 fieldUI.newTicket();
 for(const value of ['Khuyến mãi','Vận hành','Quality Team','Chờ bổ sung','Khẩn','group@example.org','Agent B','Quản lý trường Ticket','Tối đa 1 tệp'])assert.ok(dlg.innerHTML.includes(value),value);
 assert.doesNotMatch(dlg.innerHTML,/Outbound Team/);
@@ -687,4 +695,21 @@ console.log('OK: ticket timestamps, midnight in Vietnam, edits, flags, reopen, r
  const read=(await(await visit(agent1)).json()).find(t=>t.id===item.id);
  assert.deepEqual(read.answers.map(a=>[a.label,a.value]),[['Kênh','Chat'],['Mã mới','M2\nM3'],['Hướng dẫn','Theo quy trình'],['Ghi chú','A\nB']]);
  console.log('OK: custom fields, fixed values, validation, permission, stale forms and historical answers.');
+}
+
+// Only the template author can update it. Editing and drafting a letter never create tickets.
+{
+ const before=(await(await visit(agent1)).json()).filter(r=>r.kind==='ticket').length;
+ const edit={version:tpl.version,kind:'template',title:'Hỗ trợ đổi quà',subject:'Thư trả lời',body:'Xin chào',to:'demo@example.org',bcc:'bcc@example.org'};
+ for(const role of [agent2,teamAdmin])assert.equal((await visit(role,'/'+tpl.id,edit)).status,404);
+ const changed=await(await visit(agent1,'/'+tpl.id,edit)).json();
+ assert.equal(changed.id,tpl.id);
+ assert.equal(changed.version,tpl.version+1);
+ assert.equal(changed.subject,edit.subject);
+ assert.equal(changed.to,undefined);assert.equal(changed.bcc,undefined);
+ assert.equal((await visit(agent1,'/'+tpl.id,edit)).status,409);
+ const rows=await(await visit(agent1)).json();
+ assert.equal(rows.filter(r=>r.kind==='ticket').length,before);
+ assert.equal(rows.find(r=>r.id===tpl.id).title,edit.title);
+ console.log('OK: private template editing, recipient isolation and concurrent updates.');
 }

@@ -147,7 +147,7 @@ function render(){
 }
 
 const dlg=$('#layer');
-dlg.oncancel=e=>{if(working&&view==='deletePrompt')e.preventDefault()};
+dlg.oncancel=e=>{if(working)e.preventDefault()};
 function opt(k,value,all=false){
  const required=!all&&['team','dep','priority'].includes(k);
  return '<select name="'+k+'"'+(required?' required':'')+'>'+optionList(k,value,all)+'</select>'
@@ -210,6 +210,8 @@ root.addEventListener('click',e=>{
  case 'blank':newTicket();break;
  case 'pick':newTicket(null,+d.index);break;
  case 'templates':showTemplates();break;
+ case 'editTemplate':templateLayer(templates[d.index],false);break;
+ case 'composeMail':templateLayer(templates[d.index],true);break;
  case 'removeTemplate':removeTemplate(+d.index);break;
  case 'peek':peek(b);break;
  case 'editTicket':newTicket(active);break;
@@ -240,6 +242,8 @@ root.addEventListener('click',e=>{
 dlg.onsubmit=e=>{
  e.preventDefault();
  const form=e.target;
+ if(view==='editTemplate')return saveTemplate(form);
+ if(view==='composeMail')return sendTemplate(form);
  if(view==='resolutionMail'){
   const {to,subject,body}=form.elements;
   const draft={to:to.value.trim(),subject:subject.value.trim(),body:body.value.trim()};
@@ -279,6 +283,19 @@ async function refreshTickets(manual=false){
   if(manual===true)notify('Đã cập nhật danh sách Ticket.');
   if(working||document.hidden)return;
   const changed=applySettings(latestSettings);
+  const fresh=items.filter(t=>t.kind==='template');
+  const stored=templates.filter(t=>t.id);
+  if(fresh.length!==stored.length||fresh.some(t=>!stored.some(prev=>prev.id===t.id&&prev.version===t.version))){
+   const picker=dlg.open&&view==='draftTicket'?$('#whichTemplate'):null;
+   const selected=picker&&picker.value!==''?templates[+picker.value]:null;
+   templates=baseTemplates.concat(fresh,templates.slice(baseTemplates.length).filter(t=>!t.id));
+   if(picker){
+    picker.innerHTML=optionsTemplates();
+    const idx=templates.findIndex(t=>t===selected||t.id&&t.id===selected?.id);
+    picker.value=idx<0?'':String(idx)
+   }
+   if(dlg.open&&view==='templates')showTemplates()
+  }
   const current=new Map(tickets.map(t=>[t.id,t]));
   const rows=items.filter(t=>t.kind==='ticket');
   const visibleIds=new Set(rows.map(t=>t.id));
@@ -328,7 +345,6 @@ async function loadRecords(){
   templates=baseTemplates.concat(items.filter(x=>x.kind==='template'),local.filter(x=>x.kind==='template').map(x=>({title:x.title+' · Trên máy',subject:x.subject,body:x.body})));
   loadFailed=false
  }catch{loadFailed=true}
- $('#manageTicketFields').hidden=!isLeader||loadFailed;
  reset(scope);$('#compose').disabled=$('#templates').disabled=loadFailed;
  $('#storage').textContent=loadFailed?'Chưa tải được Ticket.':isLeader?'Owner · Tất cả Ticket':staff?'Admin · Tất cả Ticket':'Ticket của tôi · Owner duyệt và xử lý'
 }
@@ -381,7 +397,7 @@ function bindRecipients(f,checkDuplicates){
    selected=-1
   }
   function show(filter){
-   if(!book)book=recipientBook(tickets,key,f.dep.value);
+   if(!book)book=recipientBook(tickets,key,f.dep?.value);
    const value=box.value,pos=box.selectionStart??value.length;
    const start=Math.max(value.lastIndexOf(',',pos-1),value.lastIndexOf(';',pos-1))+1;
    const end=start+value.slice(start).split(/[,;]/,1)[0].length;
@@ -470,7 +486,7 @@ function newTicket(t=null,choice='',focusMail=false,source=null){
  const d=t||source||{},dep=d.dep??(scope.startsWith('d')?+scope.slice(1):filters.dep);
  const html='<div class="fields draftFields">'+
  '<div class="wide inline between sectionTitle"><strong>Thông tin Ticket</strong>'+
- (isLeader?btn('ticketSettings',icon('edit')+'Quản lý trường Ticket'):'')+'</div>'+
+ fieldManagerButton()+'</div>'+
  '<small class="wide note">'+(source?'Bản sao mới · Admin có thể xem':'Người tạo và Admin có thể xem')+' · * Bắt buộc</small>'+
  field('Email người tạo *','<span class="stack" id="creatorControl">'+creatorControl(d.creatorEmail||accountEmail)+'</span>',true)+
  field('Agent *','<span id="agentInput">'+agentControl(d.name||'')+'</span>')+
@@ -572,7 +588,7 @@ async function commitTicket(form,template=false){
   }
   const result=await records(template?'':editing?.id,data);
   if(template){
-   templates.push(result);$('#whichTemplate').innerHTML=optionsTemplates();$('#whichTemplate').value=templates.length-1;$('.templateSave').hidden=true;form.elements.title.value='';errorMsg('Đã lưu mẫu. Mẫu chỉ chứa tiêu đề và nội dung.');return
+   mutation++;channel?.postMessage('refresh');templates.push(result);$('#whichTemplate').innerHTML=optionsTemplates();$('#whichTemplate').value=templates.length-1;$('.templateSave').hidden=true;form.elements.title.value='';errorMsg('Đã lưu mẫu. Mẫu chỉ chứa tiêu đề và nội dung.');return
   }
   mutation++;
   const ticket=savedTicket(result);
@@ -718,14 +734,114 @@ async function updateSaved(t,action){
  }catch(e){if(dlg.open)errorMsg(e.message);else notify(e.message)}
  finally{working=false}
 }
-function showTemplates(){
- const buttons=templates.map((item,i)=>'<div class="pickRow">'+btn('pick','<strong>'+esc(item.title)+'</strong><small class="note">'+esc(item.subject)+'</small>','pick','data-index="'+i+'"')+(item.id?btn('removeTemplate',icon('trash'),'icon-tool remove','data-index="'+i+'" title="Xóa" aria-label="Xóa '+esc(item.title)+'"'):'')+'</div>').join('');
- layer(icon('mail')+'Mẫu email',buttons+'<p class="notice" id="formError" hidden></p>',btn('close','Đóng')+btn('blank','Soạn thư mới','primary'),'templates')
+function fieldManagerButton(){
+ return isLeader?btn('ticketSettings',icon('edit')+'Quản lý trường Ticket'):''
+}
+const mailNotice='<p class="notice" role="status" id="formError" hidden></p>';
+function showTemplates(message=''){
+ const rows=templates.map((item,i)=>{
+  const index='data-index="'+i+'"';
+  const tool=(act,key,label)=>btn(act,icon(key),'icon-tool '+(key==='trash'?'remove':key),
+    index+' title="'+label+'" aria-label="'+label+' · '+esc(item.title)+'"');
+  return '<div class="pickRow">'+btn('composeMail','<strong>'+esc(item.title)+'</strong><small class="note">'+esc(item.subject)+'</small>','pick',index)+
+   '<div class="templateTools">'+tool('composeMail','send','Gửi email')+tool('editTemplate','edit','Chỉnh sửa mẫu')+
+   tool('pick','ticket','Tạo Ticket từ mẫu')+(item.id?tool('removeTemplate','trash','Xóa mẫu'):'')+'</div></div>'
+ });
+ const group=(title,items)=>items.length?'<h3>'+title+'</h3>'+items.join(''):'';
+ layer(icon('mail')+'Mẫu email',
+  '<div class="templateBar"><span class="note">Chọn mẫu để soạn email hoặc dùng biểu tượng Ticket để tạo Ticket.</span>'+fieldManagerButton()+'</div>'+
+  (message?'<p class="confirmed" role="status">'+esc(message)+'</p>':'')+
+  group('Mẫu của tôi',rows.slice(baseTemplates.length))+group('Mẫu có sẵn',rows.slice(0,baseTemplates.length))+mailNotice,
+  btn('composeMail',icon('mail')+'Soạn thư mới')+btn('editTemplate',icon('plus')+'Thêm mẫu','primary'),'templates')
+}
+let editingTemplate=null;
+function templateLayer(item,compose){
+ editingTemplate=compose?null:item;
+ const copy=item&&!item.id;
+ const title=compose?(item?'Gửi email từ mẫu':'Soạn thư mới'):item?'Chỉnh sửa mẫu':'Thêm mẫu email';
+ const text=compose?'Kiểm tra thư và nhấn Gửi trong Outlook. Thao tác này không tạo Ticket hay thay đổi mẫu.':
+   copy?'Lưu thành mẫu riêng của bạn. Mẫu gốc vẫn được giữ lại.':'Mẫu chỉ lưu tên, tiêu đề và nội dung thư.';
+ const controls=compose?
+  recipientField('Email người nhận *','to','')+recipientField('CC','cc','')+recipientField('BCC','bcc','')+
+  '<div id="dupAlert" class="recipWarning wide" role="status" hidden></div>':
+  field('Tên mẫu *',input('title',item?.title,'text','required maxlength="70" placeholder="Nhập tên mẫu"'),true);
+ layer(icon('mail')+title,
+  '<div class="templateBar"><span class="note">'+esc(compose&&item?item.title+' · '+text:text)+'</span>'+fieldManagerButton()+'</div>'+
+  '<div class="fields">'+controls+
+  field('Tiêu đề *',input('subject',item?.subject,'text','required maxlength="150" placeholder="Nhập tiêu đề email"'),true)+
+  field('Nội dung *','<textarea name="body" rows="8" required maxlength="5000" placeholder="Nhập nội dung email">'+esc(item?.body)+'</textarea>',true)+
+  '<div class="wide" id="mailInsert"></div></div>'+mailNotice,
+  btn('templates','Hủy')+(compose?submit('Gửi qua Outlook','send'):submit(copy?'Lưu bản riêng':'Lưu')),
+  compose?'composeMail':'editTemplate');
+ const f=dlg.querySelector('form').elements;
+ if(compose){
+  f.to.required=true;
+  bindRecipients(f,()=>{
+   const warning=duplicateNote({to:f.to.value,cc:f.cc.value,bcc:f.bcc.value});
+   $('#dupAlert').textContent=warning;$('#dupAlert').hidden=!warning
+  })
+ }
+ mailInsertControls();
+ (compose?f.to:f.title).focus({preventScroll:true})
+}
+// Only text explicitly inserted by the author becomes part of an email.
+function mailInsertControls(){
+ const target=$('#mailInsert'),defs=settings.customFields||[];
+ if(!defs.length){target.innerHTML='';return}
+ target.innerHTML='<details class="recipients"><summary>Chèn thông tin từ trường Ticket</summary><div class="fields">'+
+  field('Chọn trường','<select id="insertKey">'+defs.map((def,i)=>'<option value="'+i+'">'+esc(def.label)+'</option>').join('')+'</select>')+
+  '<div id="insertValue"></div>'+btn('insertField',icon('plus')+'Chèn vào nội dung')+'</div></details>';
+ const pick=$('#insertKey');
+ (pick.onchange=()=>{
+  const def=defs[+pick.value];
+  const value=def.type==='dropdown'?'<select id="fieldValue">'+def.options.map(o=>'<option>'+esc(o)+'</option>').join('')+'</select>':
+   def.type==='short'?'<input id="fieldValue" maxlength="255">':
+   '<textarea id="fieldValue" rows="2" maxlength="2000" '+(def.type==='fixed'?'readonly':'')+'>'+esc(def.value)+'</textarea>';
+  $('#insertValue').innerHTML=field(esc(def.label),value)
+ })();
+ target.querySelector('button').onclick=()=>{
+  const value=$('#fieldValue').value.trim(),body=dlg.querySelector('form').elements.body;
+  if(!value){$('#fieldValue').focus();return}
+  if(body.value.length+value.length-(body.selectionEnd-body.selectionStart)>5000)return errorMsg('Nội dung vượt quá 5.000 ký tự.');
+  body.setRangeText(value,body.selectionStart,body.selectionEnd,'end');body.focus()
+ }
+}
+function sendTemplate(form){
+ const draft=Object.fromEntries(new FormData(form));
+ for(const key of recipientKeys){
+  const list=mailTools.addresses(draft[key]);
+  if((key==='to'&&!list.length)||list.some(addr=>addr.length>254||!/^[a-z0-9._%+'-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(addr)))
+   return errorMsg('Kiểm tra email người nhận, CC và BCC.');
+  draft[key]=list.join('; ')
+ }
+ if(!draft.subject.trim()||!draft.body.trim())return errorMsg('Nhập tiêu đề và nội dung email.');
+ transfer(true,draft)
+}
+async function saveTemplate(form){
+ if(working)return;
+ const data=new FormData(form),item=editingTemplate;
+ data.set('kind','template');
+ if(item?.id)data.set('version',item.version);
+ working=true;dlg.inert=true;
+ try{
+  const result=await records(item?.id,data);
+  templates=templates.filter(t=>t.id!==result.id);
+  templates.splice(baseTemplates.length,0,result);
+  mutation++;channel?.postMessage('refresh');
+  showTemplates(item?.id?'Đã cập nhật mẫu email.':'Đã thêm mẫu email.')
+ }catch(err){errorMsg(err.message)}
+ finally{working=false;dlg.inert=false}
 }
 async function removeTemplate(i){
  const item=templates[i];if(!item?.id||!confirm('Xóa mẫu “'+item.title+'”? Các Ticket đã lưu vẫn được giữ nguyên.'))return;
  const data=new FormData();data.set('remove','1');data.set('version',item.version);
- try{await records(item.id,data);templates=templates.filter(x=>x!==item);showTemplates()}catch(e){errorMsg(e.message)}
+ if(working)return;
+ working=true;dlg.inert=true;
+ try{
+  await records(item.id,data);templates=templates.filter(x=>x!==item);
+  mutation++;channel?.postMessage('refresh');showTemplates('Đã xóa mẫu email.')
+ }catch(e){errorMsg(e.message)}
+ finally{working=false;dlg.inert=false}
 }
 const quickTemplates=()=>'<div class="quick">'+baseTemplates.map((t,i)=>btn('pick',icon('mail')+'<span>'+esc(t.title)+'</span>'+icon('next'),'quickItem','data-index="'+i+'"')).join('')+'</div>';
 

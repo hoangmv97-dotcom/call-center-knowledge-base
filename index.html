@@ -4809,7 +4809,7 @@ function renderHub(section){
     customSearch.node,
     isLeader?recordAction(ui('Quản Lý Module'),fieldsIcon,()=>manageFields(section)):null
   ]);
-  const fieldActions=!isLeader?null:fieldToolbar(
+  const fieldActions=!isLeader||section==='tickets'?null:fieldToolbar(
     ()=>manageFields(section,false,'','add'),
     ()=>manageFields(section,false,'','edit'),
     ()=>manageFields(section,false,'','remove')
