@@ -735,7 +735,8 @@ async function updateSaved(t,action){
  finally{working=false}
 }
 function fieldManagerButton(){
- return isLeader?btn('ticketSettings',icon('edit')+'Quản lý trường Ticket'):''
+ return isLeader?btn('ticketSettings',icon('edit'),'icon-tool edit',
+  'title="Quản lý trường Ticket" aria-label="Quản lý trường Ticket"'):''
 }
 const mailNotice='<p class="notice" role="status" id="formError" hidden></p>';
 function showTemplates(message=''){

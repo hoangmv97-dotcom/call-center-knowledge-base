@@ -525,9 +525,17 @@ const fieldUI=await mount(el(),el(),true,adminFetch,true);
 assert.equal(fieldUI.code(fieldUI.find(extra.id)),'CC-VH-000001');
 assert.equal(fieldUI.code(fieldUI.find(replacement.id)),'CC-PR-000002');
 click('templates');
-assert.match(dlg.innerHTML,/data-act="ticketSettings"/);
+function checkTicketSettingsIcon(){
+ const button=dlg.innerHTML.match(/<button [^>]*data-act="ticketSettings"[^>]*>.*?<\/button>/)?.[0];
+ assert.match(button,/class="icon-tool edit"/);
+ assert.match(button,/title="Quản lý trường Ticket"/);
+ assert.match(button,/aria-label="Quản lý trường Ticket"/);
+ assert.match(button,/><svg [^>]*aria-hidden="true".*<\/svg><\/button>$/)
+}
+checkTicketSettingsIcon();
 dlg.close();
 fieldUI.newTicket();
+checkTicketSettingsIcon();
 for(const value of ['Khuyến mãi','Vận hành','Quality Team','Chờ bổ sung','Khẩn','group@example.org','Agent B','Quản lý trường Ticket','Tối đa 1 tệp'])assert.ok(dlg.innerHTML.includes(value),value);
 assert.doesNotMatch(dlg.innerHTML,/Outbound Team/);
 assert.match(fieldUI.opt('team',1,true),/Outbound Team/);
