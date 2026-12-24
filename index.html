@@ -1554,8 +1554,8 @@ const dictionary=/* UI_DICTIONARY */{
   "Tên trường đã tồn tại.": "A field with this name already exists.",
   "Đính kèm thêm tệp": "Attach more files",
   "Gỡ tệp": "Remove file",
-  "ID và tiêu đề là bắt buộc.": "ID and title are required.",
-  "ID đã được sử dụng.": "ID is already used.",
+  "Vui lòng nhập tiêu đề.": "Please enter a title.",
+  "Tự động đối chiếu": "Automatic matching",
   "Xóa bản ghi": "Delete record",
   "Xóa bản ghi “": "Delete record “",
   "Lưu danh mục": "Save categories",
@@ -1653,7 +1653,7 @@ const dictionary=/* UI_DICTIONARY */{
   "Bản ghi đã chọn": "Selected records",
   "Kết quả đang lọc": "Filtered results",
   "Xuất tất cả các trường": "Export all fields",
-  "ID và module luôn đi kèm để ghép dữ liệu khi nhập lại.": "ID and module are always included for matching on import.",
+  "Tệp xuất giữ mã nội bộ và mục để đối chiếu khi nhập lại.": "ID and module are always included for matching on import.",
   "Chọn ít nhất một bản ghi.": "Select at least one record.",
   "Chọn ít nhất một trường.": "Select at least one field.",
   "Đã xuất dữ liệu.": "Data exported.",
@@ -1701,12 +1701,12 @@ const dictionary=/* UI_DICTIONARY */{
   "Cập nhật các bản ghi hiện có?": "Update existing records?",
   "Kết quả nhập dữ liệu": "Import results",
   "Đã lưu thành công ": "Successfully saved ",
-  "Xử lý bản ghi trùng ID": "Duplicate handling",
+  "Xử lý bản ghi trùng": "Duplicate handling",
   "Trùng: Thêm bản ghi mới": "Duplicate: Add a new record",
-  "Trùng ID: Bỏ qua": "Duplicate: Skip",
-  "Trùng ID: Cập nhật các trường có giá trị": "Duplicate: Update non-empty fields",
+  "Bỏ qua bản ghi trùng": "Duplicate: Skip",
+  "Cập nhật các trường có giá trị": "Duplicate: Update non-empty fields",
   "Khóa đối chiếu": "Match key",
-  " Đối chiếu thêm tiêu đề khi thiếu ID": " Also match title when ID is missing",
+  " Đối chiếu thêm tiêu đề khi thiếu mã nội bộ": " Also match title when ID is missing",
   " Thêm trường cho các cột chưa ánh xạ": " Create fields for unmapped columns",
   "Xem dữ liệu nguồn và ánh xạ": "Preview source data and mappings",
   "Trường mới": "New field",
@@ -1777,7 +1777,7 @@ const dictionary=/* UI_DICTIONARY */{
   "Tra cứu": "Search",
   "Chọn mục bên trái, nhập từ khóa hoặc lọc danh mục. Bấm tiêu đề kết quả để xem toàn bộ trường và tệp đính kèm.": "Choose a module, enter keywords or filter by category. Open a result title to see every field and attachment.",
   "Quản trị và chỉnh sửa": "Administration and editing",
-  "Mở Setting → Dữ liệu → Quản trị dữ liệu. Chọn Quản lý danh mục và bản ghi hoặc Quản lý trường. Bạn cũng có thể chọn Thêm bản ghi ngay trong hộp thoại. Bạn có thể sửa ID, đổi mục, nhập nhiều dòng, thêm hoặc gỡ trường và tệp. Bấm Lưu để áp dụng hoặc Hủy để bỏ thay đổi.": "Open Setting → Data → Data management. Choose Manage categories and records or Manage fields. You can also select Add record from the dialog. Edit fields, assign a parent, enter multiline text or add files. Save to apply or Cancel to discard.",
+  "Mở Setting → Dữ liệu → Quản trị dữ liệu. Chọn Quản lý danh mục và bản ghi hoặc Quản lý trường. Bạn cũng có thể chọn Thêm bản ghi ngay trong hộp thoại. Bạn có thể đổi mục, nhập nhiều dòng, thêm hoặc gỡ trường và tệp. Bấm Lưu để áp dụng hoặc Hủy để bỏ thay đổi.": "Open Setting → Data → Data management. Choose Manage categories and records or Manage fields. You can also select Add record from the dialog. Edit fields, assign a parent, enter multiline text or add files. Save to apply or Cancel to discard.",
   "Nhập từ tệp": "Import files",
   "Trong Nhập hàng loạt, chọn mục đích và file .xlsx, .xls, .csv hoặc .json. Chọn sheet, kiểm tra dòng tiêu đề, ghép cột với trường. JSON có thể là mảng bản ghi hoặc đối tượng có items.": "Open Import Data, choose the destination module and a file. Select the sheet, check the header and map columns. JSON accepts record arrays or objects containing items.",
   "Xử lý trùng": "Duplicate handling",
@@ -2864,7 +2864,7 @@ function customFields(scope) {
   return DATA.fields?.[scope] || [];
 }
 function fieldsIn(scope) {
-  return schemaList(scope).filter(f=>!['id','tab','attachments','img','file'].includes(f.key)).map(f=>[f.key,fieldLabel(f,scope),f.type==='longtext']);
+  return schemaList(scope).filter(f=>!isRecordId(f.key)&&!['tab','attachments','img','file'].includes(f.key)).map(f=>[f.key,fieldLabel(f,scope),f.type==='longtext']);
 }
 function valueText(value){return value==null?'':typeof value==='object'?JSON.stringify(value,null,2):String(value);}
 function fieldValue(item, key) {
@@ -2985,6 +2985,8 @@ function schemaList(scope,data=DATA){
   const list=[...map.values()].sort((a,b)=>a.order-b.order);
   if(data===DATA)schemaCache.set(scope,list);return list;
 }
+// IDs stay in the stored schema for round trips, never in user-facing fields.
+function isRecordId(key){return key.trim().toLowerCase()==='id';}
 function fieldMeta(scope,key,data=DATA){return schemaList(scope,data).find(f=>f.key===key);}
 function applyDefaults(it,data=DATA){
   for(const f of schemaList(it.tab,data)){
@@ -3053,7 +3055,7 @@ function openFieldSettings(adding=false,deleting=false,initial=tab,afterAdd){
   function draw(){
     table.replaceChildren();const grid=h('table',{class:'x-table'}),head=h('tr');
     for(const v of [ui('Tên trường'),ui('Nhãn'),ui('Kiểu dữ liệu'),ui('Bắt buộc'),ui('Trạng thái'),ui('Thao tác')])head.append(h('th',{text:ui(v)}));grid.append(h('thead',{},[head]));
-    const available=schemaList(scope.value).filter(f=>!deleting||!f.system);
+    const available=schemaList(scope.value).filter(f=>!isRecordId(f.key)&&(!deleting||!f.system));
     if(!available.length){table.append(h('p',{class:'mut',text:ui('Chưa có trường tùy chỉnh để xóa.')}));return;}
     for(const f of available){
       const actions=h('div',{class:'admin-actions'});
@@ -3158,10 +3160,11 @@ function recordPanel(original,edit=false,session=null){
   document.body.append(panel);panel.onclose=()=>panel.remove();
   let draft,schemas,inputs,removed;
   const start=()=>{draft=original?structuredClone(original):applyDefaults({id:crypto.randomUUID(),tab:session?.parent||tab,title:'',cat:session?'':cat,tags:'',desc:'',url:''},source());schemas=structuredClone(source().fields||{});inputs=new Map();removed=new Set();};
-  const names={id:'ID',tab:ui('Mục'),title:ui('Tiêu đề'),cat:ui('Danh mục'),tags:ui('Từ khóa'),desc:ui('Nội dung / mô tả'),url:ui('Link tài liệu'),img:ui('Ảnh bảng trải'),file:ui('Tên file ảnh')};
+  const names={tab:ui('Mục'),title:ui('Tiêu đề'),cat:ui('Danh mục'),tags:ui('Từ khóa'),desc:ui('Nội dung / mô tả'),url:ui('Link tài liệu'),img:ui('Ảnh bảng trải'),file:ui('Tên file ảnh')};
   function specs(){
     const entries=[], seen=new Set();
     function add(key,label,extra=false,multi=false){
+      if(isRecordId(key))return;
       const token=(extra?'extra:':'record:')+key;
       if(!edit && key!=='tab' && !Object.hasOwn(extra?draft.extra||{}:draft,key))return;
       if(!seen.has(token)&&!removed.has(token)){seen.add(token);entries.push({key,label,extra,multi,token});}
@@ -3230,7 +3233,6 @@ function recordPanel(original,edit=false,session=null){
         const usesSchema=!!spec.meta&&!spec.meta.system;
         const control=usesSchema?typedInput(spec.meta,value):spec.key==='tab'&&!spec.extra?scopeSelect(false,workspaceTabs(source()),draft.tab):typed||spec.multi||valueText(value).includes('\n')?h('textarea',{rows:spec.key==='desc'?7:3}):h('input',{type:'text'});
         if(!usesSchema)control.value=valueText(value)||(spec.key==='tab'?'nv':'');
-        if((session||!mayManage)&&spec.key==='id'&&!spec.extra)control.readOnly=true;
         control.dataset.field=spec.key;inputs.set(spec.token,{control,spec,typed,usesSchema,initial:JSON.stringify(readTyped(control))});
         const label=labeled(spec.label,control);decorateField(label.firstElementChild,iconFieldKey('module:'+draft.tab,spec.key));row.append(label);
         if(spec.key==='cat'&&!spec.extra&&control.tagName==='INPUT'){
@@ -3326,10 +3328,9 @@ function recordPanel(original,edit=false,session=null){
       if(saving||panel.inert)return;
       try{
         issues.textContent='';
-        collect();draft.id=draft.id.trim();draft.title=draft.title.trim();
+        collect();draft.title=draft.title.trim();
         if(typeof draft.url==='string')draft.url=draft.url.trim();
-        if(!draft.id||!draft.title)throw new Error(ui('ID và tiêu đề là bắt buộc.'));
-        if(source().items.some(it=>it.id===draft.id&&it.id!==original?.id))throw new Error(ui('ID đã được sử dụng.'));
+        if(!draft.title)throw new Error(ui('Vui lòng nhập tiêu đề.'));
         reparentChild(draft,original?.tab||draft.tab,draft.tab,schemas);
         for(const key of Object.keys(draft.extra||{})){
           const def=Object.values(schemas).flat().find(f=>f.key===key);
@@ -3798,8 +3799,8 @@ function exportDialog(){
     fieldsBox.append(h('label',{class:'inline-check'},[keepAll,document.createTextNode(ui('Xuất tất cả các trường'))]));
     if(!keepAll.checked){
       const defs=new Map();
-      for(const key of (scope.value==='module'?[module.value]:DATA.parentOrder))for(const f of schemaList(key))if(!['id','tab'].includes(f.key))defs.set(f.key,fieldLabel(f,key));
-      fieldsBox.append(h('p',{class:'mut',text:ui('ID và module luôn đi kèm để ghép dữ liệu khi nhập lại.')}));checks(fieldsBox,defs,chosen);
+      for(const key of (scope.value==='module'?[module.value]:DATA.parentOrder))for(const f of schemaList(key))if(!isRecordId(f.key)&&f.key!=='tab')defs.set(f.key,fieldLabel(f,key));
+      fieldsBox.append(h('p',{class:'mut',text:ui('Tệp xuất giữ mã nội bộ và mục để đối chiếu khi nhập lại.')}));checks(fieldsBox,defs,chosen);
     }
   }
   scope.onchange=module.onchange=keepAll.onchange=draw;
@@ -4089,9 +4090,9 @@ function openImportTool(destination){
     hc.addEventListener('change',function(){st.head=hc.checked;autoMap();drawMap();});
     mp.appendChild(h('label',{style:'display:flex;gap:6px;align-items:center'},[hc,h('span',{text:ui('Dòng đầu tiên là tiêu đề cột (đọc được ')+st.rows.length+ui(' dòng)')})]));
     var g=h('div',{class:'mpg'});
-    importFields().forEach(function(f){
+    importFields().filter(([key])=>!isRecordId(key)).forEach(function(f){
       var s=h('select',{'aria-label':f[1]});s.appendChild(h('option',{value:'-1',text:ui('— Không dùng —')}));
-      names.forEach(function(n,j){var o=h('option',{value:String(j),text:n});if(st.map[f[0]]===j)o.selected=true;s.appendChild(o);});
+      names.forEach(function(n,j){if(j===st.map.id)return;var o=h('option',{value:String(j),text:n});if(st.map[f[0]]===j)o.selected=true;s.appendChild(o);});
       s.addEventListener('change',function(){st.map[f[0]]=parseInt(s.value,10);renderPv();});
       g.appendChild(h('div',{},[h('label',{text:f[1]}),s]));});
     mp.appendChild(h('p',{class:'mut',style:'margin:4px 0'},[]));mp.appendChild(g);renderPv();
@@ -4110,16 +4111,16 @@ function openImportTool(destination){
   function renderPv(){
     pv.replaceChildren();
     if(!(st.src==='rows'?st.rows?.length:st.items.length))return;
-    const ds=h('select',{'aria-label':ui('Xử lý bản ghi trùng ID')},[
-      h('option',{value:'add',text:ui('Trùng: Thêm bản ghi mới')}),h('option',{value:'skip',text:ui('Trùng ID: Bỏ qua')}),h('option',{value:'update',text:ui('Trùng ID: Cập nhật các trường có giá trị')})]);
+    const ds=h('select',{'aria-label':ui('Xử lý bản ghi trùng')},[
+      h('option',{value:'add',text:ui('Trùng: Thêm bản ghi mới')}),h('option',{value:'skip',text:ui('Bỏ qua bản ghi trùng')}),h('option',{value:'update',text:ui('Cập nhật các trường có giá trị')})]);
     ds.value=st.dup;ds.onchange=()=>{st.dup=ds.value;renderPv();};
     const title=h('input',{type:'checkbox',style:'width:auto'});title.checked=!!st.byTitle;
     title.onchange=()=>{st.byTitle=title.checked;renderPv();};
     const identifier=h('select',{'aria-label':ui('Khóa đối chiếu')});
-    for(const [key,label] of importFields().filter(([k])=>!['tab','desc','img','file','attachments'].includes(k)))identifier.append(h('option',{value:key,text:key==='code'?'SKU / '+label:label}));
+    for(const [key,label] of importFields().filter(([k])=>!['tab','desc','img','file','attachments'].includes(k)))identifier.append(h('option',{value:key,text:key==='id'?ui('Tự động đối chiếu'):key==='code'?'SKU / '+label:label}));
     if(![...identifier.options].some(o=>o.value===st.matchKey))st.matchKey='id';
     identifier.value=st.matchKey;identifier.onchange=()=>{st.matchKey=identifier.value;renderPv();};
-    pv.append(labeled(ui('Khóa đối chiếu'),identifier),labeled(ui('Xử lý bản ghi trùng ID'),ds),h('label',{},[title,document.createTextNode(ui(' Đối chiếu thêm tiêu đề khi thiếu ID'))]));
+    pv.append(labeled(ui('Khóa đối chiếu'),identifier),labeled(ui('Xử lý bản ghi trùng'),ds),h('label',{},[title,document.createTextNode(ui(' Đối chiếu thêm tiêu đề khi thiếu mã nội bộ'))]));
     if(st.src==='rows'){
       const keep=h('input',{type:'checkbox',style:'width:auto'});keep.checked=!!st.keepExtra;
       keep.onchange=()=>{st.keepExtra=keep.checked;renderPv();};
@@ -4134,8 +4135,14 @@ function openImportTool(destination){
     pv.append(importReport(plan));
     if(st.rows?.length){
       const preview=h('details',{},[h('summary',{text:ui('Xem dữ liệu nguồn và ánh xạ')})]),grid=h('table',{class:'x-table'}),head=h('tr');
-      colNames().forEach((name,i)=>{const target=importFields().find(([key])=>st.map[key]===i);head.append(h('th',{text:name+' → '+(target?.[1]||(st.keepExtra?ui('Trường mới'):ui('Bỏ qua')))}));});grid.append(head);
-      for(const row of st.rows.slice(st.head?1:0,(st.head?1:0)+12))grid.append(h('tr',{},row.map(v=>h('td',{text:valueText(v).slice(0,160)}))));
+      const columns=colNames().map((name,i)=>({name,i})).filter(({i})=>i!==st.map.id);
+      const fields=importFields();
+      for(const {name,i} of columns){
+        const target=fields.find(([key])=>st.map[key]===i);
+        head.append(h('th',{text:name+' → '+(target?.[1]||(st.keepExtra?ui('Trường mới'):ui('Bỏ qua')))}));
+      }
+      grid.append(head);
+      for(const row of st.rows.slice(st.head?1:0,(st.head?1:0)+12))grid.append(h('tr',{},columns.map(({i})=>h('td',{text:valueText(row[i]).slice(0,160)}))));
       preview.append(h('div',{class:'table-scroll'},[grid]));pv.append(preview);
     }
     const outcomes=h('table',{class:'x-table'});outcomes.append(h('tr',{},[ui('Dòng'),ui('Bản ghi'),ui('Kết quả')].map(k=>h('th',{text:ui(k)}))));
@@ -4203,7 +4210,7 @@ function openImportTool(destination){
         const data=await asDataURL(file),stem=file.name.replace(/\.[^.]+$/,''),select=h('select',{'aria-label':file.name});
         select.append(h('option',{value:'',text:ui('Tạo bản ghi mới')}),h('option',{value:'!skip',text:ui('Bỏ qua')}));
         const candidates=records.filter(it=>[it.id,it.title,it.file,fieldValue(it,'code')].some(v=>v&&[norm(file.name),norm(stem)].includes(norm(v))));
-        for(const it of records)select.append(h('option',{value:it.id,text:it.title+' · '+it.id}));
+        records.forEach((it,i)=>select.append(h('option',{value:it.id,text:(i+1)+'. '+it.title})));
         if(candidates.length===1)select.value=candidates[0].id;
         const main=h('input',{type:'checkbox',style:'width:auto'});main.checked=target==='bt';
         box.append(h('div',{class:'image-preview'},[h('img',{src:data,alt:file.name}),h('div',{},[labeled(file.name,select),labeled(ui('Dùng làm ảnh chính'),main)])]));
@@ -5619,7 +5626,7 @@ function recordIconTargets(){
     slots:()=>TABS.map(([id,label])=>['module:'+id,moduleText(id,label),defaultModuleIcon(id,label)]),
     initial:'module:'+tab,
     eligible:id=>outboundWorkspace||norm(DATA.tabs[id]?.l).trim().replace(/\s+/g,' ')!=='tra cuu salesforce',
-    fields:id=>schemaList(id).filter(f=>f.visible!==false&&f.key!=='attachments').map(f=>[f.key,fieldLabel(f,id)]),
+    fields:id=>schemaList(id).filter(f=>!isRecordId(f.key)&&f.visible!==false&&f.key!=='attachments').map(f=>[f.key,fieldLabel(f,id)]),
     canAdd:isLeader&&canEdit&&managerAvailable,
     add:(id,done)=>openFieldSettings(true,false,id,done),
     addParent:done=>editParent(DATA,null,async(change,key)=>{
@@ -5884,7 +5891,7 @@ function openUsageGuide(){
     [ui('Cấu trúc cha–con'),ui('Vào Quản trị dữ liệu → Quản lý danh mục. Trường lớn là mục ở thanh bên; trường nhỏ là bản ghi chi tiết bên trong. Thêm, sửa, chuyển, xóa hoặc dùng ↑ ↓ để đổi thứ tự. Lưu danh mục để áp dụng hoặc Hủy để bỏ thay đổi. Khi xóa trường lớn, có thể chuyển các trường nhỏ sang mục khác.')],
     [ui('Tìm theo cấu trúc'),ui('Tích Tìm trong tất cả trường lớn để tìm tên, mô tả của trường lớn và nội dung trường nhỏ trên toàn bộ trang.')],
     [ui('Tra cứu'),ui('Chọn mục bên trái, nhập từ khóa hoặc lọc danh mục. Bấm tiêu đề kết quả để xem toàn bộ trường và tệp đính kèm.')],
-    [ui('Quản trị và chỉnh sửa'),ui('Mở Setting → Dữ liệu → Quản trị dữ liệu. Chọn Quản lý danh mục và bản ghi hoặc Quản lý trường. Bạn cũng có thể chọn Thêm bản ghi ngay trong hộp thoại. Bạn có thể sửa ID, đổi mục, nhập nhiều dòng, thêm hoặc gỡ trường và tệp. Bấm Lưu để áp dụng hoặc Hủy để bỏ thay đổi.')],
+    [ui('Quản trị và chỉnh sửa'),ui('Mở Setting → Dữ liệu → Quản trị dữ liệu. Chọn Quản lý danh mục và bản ghi hoặc Quản lý trường. Bạn cũng có thể chọn Thêm bản ghi ngay trong hộp thoại. Bạn có thể đổi mục, nhập nhiều dòng, thêm hoặc gỡ trường và tệp. Bấm Lưu để áp dụng hoặc Hủy để bỏ thay đổi.')],
     [ui('Nhập từ tệp'),ui('Trong Nhập hàng loạt, chọn mục đích và file .xlsx, .xls, .csv hoặc .json. Chọn sheet, kiểm tra dòng tiêu đề, ghép cột với trường. JSON có thể là mảng bản ghi hoặc đối tượng có items.')],
     [ui('Xử lý trùng'),ui('ID được đối chiếu trên toàn bộ dữ liệu. Chọn Bỏ qua hoặc Cập nhật. Ô trống và cột chưa ghép giữ giá trị cũ. Bản ghi thiếu ID được cấp ID mới. Có thể bật đối chiếu theo tiêu đề trong cùng mục. Kiểm tra xem trước rồi bấm Nhập để nhận kết quả và lỗi từng dòng.')],
     [ui('Xuất và sao lưu'),ui('Trong Setting → Dữ liệu → Export Data, chọn JSON hoặc Excel để lấy toàn bộ dữ liệu và tệp. Excel có một sheet cho mỗi mục và sheet Backup JSON để khôi phục đầy đủ. Trong Sao lưu và khôi phục, chọn Tải bản sao JSON trước khi chỉnh sửa lớn.')],
