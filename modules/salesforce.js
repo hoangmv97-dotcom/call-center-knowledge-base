@@ -276,7 +276,6 @@ function mountSalesforce(main){
     if(deleting&&fields.length===draft.fixed){
       const empty=modal(label+' Salesforce','sf-settings');
       empty.body.append(h('p',{text:'Chưa có trường tùy chỉnh để xóa. 5 trường tra cứu cố định chỉ có thể đổi tên.'}));
-      empty.footer.append(h('button',{text:ui('Đóng'),onclick:()=>empty.node.close()}));
       return;
     }
     const select=h('select',{},fields.map((text,value)=>deleting&&value<draft.fixed?null:h('option',{text,value})));
@@ -324,7 +323,6 @@ function mountSalesforce(main){
       ['Thêm danh mục','add',()=>categoryDialog('add')]
     ]),summary,list,more);
     panel.body.querySelector('.admin-actions').append(rename,remove);
-    panel.footer.append(h('button',{text:ui('Đóng'),onclick:()=>panel.node.close()}));
     function categoryDialog(mode){
       const adding=mode==='add',deleting=mode==='remove',original=adding?null:selected;
       if(!adding&&!original)return;

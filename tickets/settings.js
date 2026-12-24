@@ -90,7 +90,7 @@ function openTicketSettings(){
   files:['Đính kèm','Đặt giới hạn cho tệp mới. Tối đa 5 tệp với tổng dung lượng 10 MB.']
  };
  manager.innerHTML='<header class="cap"><h2 id="managerTitle">'+icon('edit')+'Quản lý trường Ticket</h2>'+
- '<button type="button" class="close" aria-label="Đóng">'+icon('x')+'</button></header>'+
+ '<button type="button" class="close" aria-label="Đóng" title="Đóng">'+icon('x')+'</button></header>'+
  '<form><div class="inside"><div class="fields fieldPicker">'+field('Chọn trường','<select id="groupKey"></select>')+
  btn('addField',icon('plus')+'Thêm trường','btn','id="addTicketField"')+'</div><section id="choices"></section></div>'+
  '<div class="notice" role="alert" hidden></div><footer class="foot"><button type="button" class="btn">Hủy</button>'+

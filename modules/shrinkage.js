@@ -137,7 +137,7 @@ function renderShrinkage(getConfig=()=>null){
       if(web)window.open(url,'_blank','noopener,noreferrer');
       else window.location.href=url;
     }
-    box.footer.append(h('button',{type:'button',text:ui('Đóng'),onclick:()=>box.node.close()}),
+    box.footer.append(
       actionButton('Gửi Outlook','mail',()=>compose(true)),
       h('button',{type:'button',class:'p',text:ui('Thông Báo'),onclick:()=>compose(false)}));
     to.focus();

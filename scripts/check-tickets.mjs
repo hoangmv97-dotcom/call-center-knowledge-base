@@ -282,7 +282,9 @@ for(const [action,status] of [['start',1],['finish',2],['reopen',1]]){
  controls.showAfterSave(ticket,0,true);
  assert.match(dlg.innerHTML,/>Có<\/button>/);
  click('resolutionMail');
- assert.match(dlg.innerHTML,/>Đóng<\/button>/);
+ assert.doesNotMatch(dlg.innerHTML,/>Đóng<\/button>/);
+ assert.equal(dlg.innerHTML.match(/data-act="close"/g)?.length,1);
+ assert.match(dlg.innerHTML,/<button[^>]+aria-label="Đóng"[^>]*><svg/);
  assert.match(dlg.innerHTML,/>Thông Báo<\/button>/);
  assert.doesNotMatch(dlg.innerHTML,/Gửi Outlook|Chuyển sang Outlook|>Hủy</);
  click('close');

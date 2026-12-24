@@ -49,7 +49,7 @@ function showLegacy(){
   const action=copy?'<span class="note">Đã chuyển · '+code(copy)+'</span>':btn('importLegacy','Xem và chuyển','btn','data-index="'+i+'"');
   return '<div class="pickRow"><div class="pick"><b>'+esc(code(t))+'</b><p>'+esc(subjectLabel(t))+'</p></div>'+action+'</div>'
  }).join('');
- layer(icon('ticket')+'Ticket trên máy','<p class="note">Chọn Ticket để xem lại trước khi gửi bản sao cho Admin. Hệ thống cấp mã mới và giữ nguyên bản gốc trên máy.</p>'+list,btn('close','Đóng'),'legacy')
+ layer(icon('ticket')+'Ticket trên máy','<p class="note">Chọn Ticket để xem lại trước khi gửi bản sao cho Admin. Hệ thống cấp mã mới và giữ nguyên bản gốc trên máy.</p>'+list,'','legacy')
 }
 async function ticketFile(url,opts){
  const path=new URL(url,location.origin);

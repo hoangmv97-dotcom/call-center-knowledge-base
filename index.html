@@ -68,13 +68,14 @@ dialog{
 .tt::backdrop{background:#04285099}
 .layer-title{display:flex;align-items:center;gap:.55rem;min-width:0}
 .layer-title>button{flex:none}
-.record-panel .panel-actions:empty,.record-panel .panel-error:empty{display:none}
+.record-panel .panel-actions:empty,.record-panel .panel-error:empty,.work-modal>.work-actions:empty{display:none}
+.panel-head>.layer-title,.ttb>.row>.layer-title{flex:1 1 8rem}
+.panel-head>.row:has(.record-action){flex:none;gap:.35rem}
 @media(max-width:700px){
   dialog .panel-head{padding:.65rem .75rem}
   dialog .layer-title{gap:.4rem;flex:1 1 8rem}
   dialog .layer-title>h2{font-size:var(--type-dialog);line-height:1.2}
   .record-panel .panel-head>.row{margin-inline-start:auto;gap:.35rem}
-  .record-panel .panel-head>.row button{padding-inline:.6rem}
 }
 .layer-title>h2,.layer-title>h3{margin:0;overflow-wrap:anywhere}
 .ttb{padding:1.125rem 1.25rem}
@@ -1927,7 +1928,6 @@ function renderPermissions(content){
       entry('Đổi mật khẩu Admin','Đặt hoặc đổi mật khẩu đăng nhập Admin.',actionIcons.edit,()=>adminDialog('editor',true)),
       entry('Đổi mật khẩu Owner','Đổi mật khẩu đăng nhập Owner.',shield,()=>adminDialog('leader',true))
     );
-    chooser.footer.append(h('button',{type:'button',text:ui('Đóng'),onclick:()=>chooser.node.close()}));
   }));
   if(mayManage)content.append(h('button',{type:'button',text:ui('Đăng xuất')+' '+roleName,onclick:signOutRole}));
 }
@@ -3048,6 +3048,9 @@ function labelGridRows(header,rows){
 function recordAction(label,icon,action){
   return h('button',{type:'button',class:'record-action',title:label,'aria-label':label,onclick:action},[toolIcon(icon)]);
 }
+function closeButton(onClose,label=ui('Đóng')){
+  return recordAction(label,closeIcon,onClose);
+}
 function layerTitle(heading,back){
   return h('div',{class:'layer-title'},[recordAction(ui('Quay lại'),'<path d="M19 12H5m7-7-7 7 7 7"/>',back),heading]);
 }
@@ -3056,7 +3059,7 @@ function fieldDialog(title) {
   const box = h('div',{class:'ttb field-tools'});
   const close = () => overlay.close();
   box.append(h('div',{class:'row',style:'justify-content:space-between;align-items:center'},[
-    layerTitle(h('h2',{text:title}),close),h('button',{text:ui('Đóng'),onclick:close})
+    layerTitle(h('h2',{text:title}),close),closeButton(close)
   ]));
   overlay.append(box); document.body.append(overlay);
   overlay.addEventListener('close',()=>overlay.remove(),{once:true});
@@ -3205,7 +3208,7 @@ function openFieldSettings(adding=false,deleting=false,initial=tab,afterAdd){
       h('details',{},[h('summary',{text:ui('Cài đặt')}),labeled(ui('Nhãn hiển thị'),label),labeled(ui('Thứ tự'),order),
         labeled(ui('Bắt buộc'),required),labeled(ui('Hiển thị'),visible)]));
     const error=h('p',{role:'alert',class:'panel-error'});e.body.append(error);
-    e.footer.append(h('button',{text:ui('Đóng'),onclick:()=>e.node.close()}),h('button',{class:'p',text:ui('Lưu'),onclick:async()=>{
+    e.footer.append(h('button',{class:'p',text:ui('Lưu'),onclick:async()=>{
       try{
         const n=name.value.trim(),l=label.value.trim()||n;
         if(!n||!l)throw Error(ui('Nhập tên trường và nhãn hiển thị.'));
@@ -3227,7 +3230,7 @@ function openFieldSettings(adding=false,deleting=false,initial=tab,afterAdd){
     if(afterAdd)e.node.addEventListener('close',()=>m.node.close(),{once:true});
     name.focus();
   }
-  scope.onchange=draw;m.footer.append(h('button',{text:ui('Đóng'),onclick:()=>m.node.close()}),h('button',{class:'p',text:ui('Thêm trường'),onclick:()=>edit(null)}));draw();if(adding===true)edit(null);
+  scope.onchange=draw;m.footer.append(h('button',{class:'p',text:ui('Thêm trường'),onclick:()=>edit(null)}));draw();if(adding===true)edit(null);
 }
 
 function childLayout(record,parent=record.tab){
@@ -3293,7 +3296,7 @@ function recordPanel(original,edit=false,session=null){
     panel.append(h('header',{class:'panel-head'},[layerTitle(h('h2',{text:edit?(original?ui('Chỉnh sửa bản ghi'):ui('Thêm bản ghi')):heading}),goBack),
       h('div',{class:'row'},[
         !edit&&canEdit?iconTool('Sửa','edit',()=>{edit=true;start();draw();}):null,
-        h('button',{text:ui('Đóng'),'aria-label':ui('Đóng bảng chi tiết'),onclick:()=>panel.close()})
+        closeButton(()=>panel.close(),ui('Đóng bảng chi tiết'))
       ])]));
     const body=h('div',{class:'panel-body'}),issues=h('p',{class:'panel-error',role:'alert'}),actions=h('footer',{class:'panel-actions'});
     panel.append(body,actions);
@@ -3481,7 +3484,7 @@ function recordPanel(original,edit=false,session=null){
 }
 function categoryEditor(title,setup){
   const d=h('dialog',{class:'hier-editor','aria-label':title}),form=h('form'),error=h('p',{class:'panel-error',role:'alert'});
-  form.append(layerTitle(h('h3',{text:title}),()=>d.close()));d.append(form);document.body.append(d);d.onclose=()=>d.remove();
+  form.append(h('div',{class:'row',style:'justify-content:space-between;align-items:center'},[layerTitle(h('h3',{text:title}),()=>d.close()),closeButton(()=>d.close())]));d.append(form);document.body.append(d);d.onclose=()=>d.remove();
   const result=setup(form);
   form.append(error,h('div',{class:'row'},[h('button',{class:'p',type:'submit',text:result.label||ui('Áp dụng')}),h('button',{type:'button',text:ui('Hủy'),onclick:()=>d.close()})]));
   form.onsubmit=async e=>{
@@ -3648,7 +3651,7 @@ function categoryManager(){
   }
   query.oninput=()=>{shown=50;drawRecords();};
   const left=h('section',{},[h('div',{class:'hier-heading'},[h('h3',{text:ui('Trường lớn')}),button(ui('+ Thêm trường lớn'),ui('+ Thêm trường lớn'),()=>editParent(draft,null,stageParentChange,true))]),parents]);
-  dialog.append(h('header',{class:'panel-head'},[layerTitle(h('h2',{text:ui('Quản lý danh mục')}),()=>dialog.close()),guest?h('small',{class:'mut',text:ui('Thay đổi của khách được lưu trong trình duyệt này.')}):null]),h('div',{class:'hier-columns'},[left,children]),
+  dialog.append(h('header',{class:'panel-head'},[layerTitle(h('h2',{text:ui('Quản lý danh mục')}),()=>dialog.close()),guest?h('small',{class:'mut',text:ui('Thay đổi của khách được lưu trong trình duyệt này.')}):null,closeButton(()=>dialog.close())]),h('div',{class:'hier-columns'},[left,children]),
     h('footer',{class:'panel-actions'},[saveButton,button(ui('Hủy'),ui('Hủy'),()=>dialog.close()),status]));
   document.body.append(dialog);dialog.onclose=()=>dialog.remove();draw();dialog.showModal();
 }
@@ -3922,7 +3925,7 @@ function exportDialog(){
   ]);
   if(canEdit)copies.append(h('button',{type:'button',text:ui('Tải bản sao quản trị'),onclick:()=>downloadCopy('owner')}));
   m.body.append(labeled(ui('Phạm vi xuất'),scope),labeled(ui('Module'),module),labeled(ui('Định dạng'),format),rowsBox,fieldsBox,copies,error);
-  m.footer.append(h('button',{text:ui('Đóng'),onclick:()=>m.node.close()}),h('button',{class:'p',text:ui('Xuất dữ liệu'),onclick:async()=>{
+  m.footer.append(h('button',{class:'p',text:ui('Xuất dữ liệu'),onclick:async()=>{
     let records=candidates();if(scope.value==='selected')records=records.filter(it=>picked.has(it.id));
     if(scope.value==='selected'&&!records.length){error.textContent=ui('Chọn ít nhất một bản ghi.');return;}
     if(!keepAll.checked&&!chosen.size){error.textContent=ui('Chọn ít nhất một trường.');return;}
@@ -4390,7 +4393,7 @@ function openImportTool(destination){
     refreshDestination();
   };
   categorySelect.onchange=()=>{st.category=categorySelect.value;refreshDestination();};
-  bx.appendChild(h('div',{class:'row',style:'justify-content:space-between;align-items:center'},[layerTitle(h('h2',{text:title}),close),h('button',{text:ui('Đóng'),onclick:close})]));
+  bx.appendChild(h('div',{class:'row',style:'justify-content:space-between;align-items:center'},[layerTitle(h('h2',{text:title}),close),closeButton(close)]));
   if(fixedCategory)bx.appendChild(h('p',{class:'mut',text:ui('Nhập vào mục con')+' · '+tlabel()}));
   else{
     showSubcategories();
@@ -4762,9 +4765,6 @@ function openDataEditor(){
     m.body.append(button);
   }
   if(!TABS.length)m.body.append(h('p',{class:'mut',text:ui('Tạo ít nhất một danh mục để quản lý trường và bản ghi.')}));
-  m.footer.append(
-    h('button',{type:'button',text:ui('Đóng'),onclick:()=>m.node.close()})
-  );
   m.body.querySelector('button').focus();
 }
 function formFieldLabel(moduleId,config,key){
@@ -5647,7 +5647,8 @@ function fieldLabel(f,scope){return f.system&&!DATA.tabs[scope]?.fieldOptions?.[
 function modal(title,cls='',back=node=>node.close()){
   const node=h('dialog',{class:'work-modal '+cls,'aria-label':title});
   const heading=h('h2',{text:title}),body=h('div',{class:'work-body'}),footer=h('footer',{class:'work-actions'});
-  node.append(h('header',{class:'panel-head'},[layerTitle(heading,()=>back(node))]),body,footer);
+  const dismiss=()=>back(node);
+  node.append(h('header',{class:'panel-head'},[layerTitle(heading,dismiss),closeButton(dismiss)]),body,footer);
   document.body.append(node);node.addEventListener('close',()=>node.remove(),{once:true});node.showModal();
   return {node,heading,body,footer};
 }

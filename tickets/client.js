@@ -175,7 +175,7 @@ const submit=(label,ico='')=>'<button class="primary" type="submit">'+(ico?icon(
 const cancel=btn('close','Hủy');
 function layer(title,body,actions,mode){
  view=mode;dlg.className=mode;
- dlg.innerHTML='<header class="cap"><h2 id="layerTitle">'+title+'</h2>'+btn('close',icon('x'),'close','aria-label="Đóng"')+'</header><form><div class="inside">'+body+'</div>'+(actions?'<footer class="foot">'+actions+'</footer>':'')+'</form>';
+ dlg.innerHTML='<header class="cap"><h2 id="layerTitle">'+title+'</h2>'+btn('close',icon('x'),'close','aria-label="Đóng" title="Đóng"')+'</header><form><div class="inside">'+body+'</div>'+(actions?'<footer class="foot">'+actions+'</footer>':'')+'</form>';
  if(!dlg.open)dlg.showModal();dlg.querySelector('input:not([type=file]),textarea,select,.close')?.focus({preventScroll:true})
 }
 const detailPair=(k,v)=>'<div><small>'+k+'</small>'+v+'</div>';
@@ -618,7 +618,7 @@ function resolutionMail(){
   '<small class="note wide">'+(active.creatorEmail?'Kiểm tra địa chỉ người tạo':'Chưa có email người tạo. Hãy kiểm tra địa chỉ mặc định')+' rồi nhấn Gửi trong Outlook.</small></div>'+
   '<p class="notice" id="formError" role="status" hidden></p>';
  layer(icon('mail')+'Thông báo đã xử lý Ticket',html,
-  btn('close','Đóng')+submit('Thông Báo','mail'),'resolutionMail');
+  submit('Thông Báo','mail'),'resolutionMail');
  dlg.querySelector('input[name="to"]').focus({preventScroll:true})
 }
 function ticketActions(){

@@ -17,6 +17,8 @@ for(const path of routes.concat(excelRoutes)){
  const html=await response.text();
  assert.doesNotMatch(html,/christmas-scene|appearance-effects|Chỉnh Hiệu Ứng Cho Mọi Người/);
  assert.ok(html.includes('data-edition="site"'));
+ assert.doesNotMatch(html,/text:\s*ui\(['"]Đóng['"]\)|btn\(['"]close['"],\s*['"]Đóng['"]\)|>Đóng<\/button>/);
+ assert.ok(html.includes('closeButton(dismiss)'),path);
  assert.doesNotMatch(html,/window\.claude|askClaude|function ticketChange\(|<!--EXCEL-->|\/\*HUB_MODULE\*\/|ticket-alerts|dismissStatus|watchTickets/);
  const section=new URL(path,'https://test.invalid').searchParams.get('khu');
  for(const [fn,views] of Object.entries({mountTickets:['tickets'],renderSchedule:['schedule','project'],renderShrinkage:['shrinkage'],renderQualityReports:['quality'],renderOperationalReports:['report']})){
