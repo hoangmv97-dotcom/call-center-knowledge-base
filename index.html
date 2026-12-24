@@ -149,6 +149,9 @@ nav{gap:.23rem}
 .side-collapsed .module-disclosure{display:none}
 @media(prefers-reduced-motion:reduce){.module-disclosure,.module-chevron{transition:none}}
 .module-subcategories button{padding:.35rem .5rem;text-align:start;font-size:calc(.86 * var(--text-unit));color:#e8f1ff;background:transparent;border:1px solid transparent;overflow-wrap:anywhere}
+.module-subcategories .script-link{display:flex;align-items:center;gap:.4rem}
+.module-subcategories .script-link .nav-icon{width:var(--icon-unit);height:var(--icon-unit)}
+.module-subcategories .script-link svg{width:100%;height:100%}
 .module-subcategories button:hover,.module-subcategories button[aria-current=true]{background:#ffffff20;border-color:#ffffff50}
 .nv>span:nth-child(2){min-width:0;overflow-wrap:anywhere;transform-origin:left center}
 
@@ -1354,7 +1357,6 @@ const dictionary=/* UI_DICTIONARY */{
   "Chưa mở được chế độ quản trị trong phiên này.": "Admin mode is unavailable in this session.",
   "Quản trị dữ liệu": "Data management",
   "Lỗi trên RA": "RA issues",
-  "Tất cả nghiệp vụ": "All hotline records",
   "Mục con của {name}": "Submodules of {name}",
   "Thêm mục con": "Add submodule",
   "Tên mục con": "Submodule name",
@@ -3139,8 +3141,11 @@ function reparentChild(record,from,target,fields){
 }
 let projectSurvey;
 /*LAPSER_MODULE*/
+function isConsultationTab(id){
+  return norm(DATA.tabs[id]?.l).trim().replace(/\s+/g,' ')==='kich ban tu van';
+}
 function isAgentScript(item){
-  return !mayManage&&norm(DATA.tabs[item?.tab]?.l).trim().replace(/\s+/g,' ')==='kich ban tu van';
+  return !mayManage&&isConsultationTab(item?.tab);
 }
 function recordPanel(original,edit=false,session=null){
   const source=()=>session?.data||DATA;
@@ -4430,19 +4435,24 @@ function syncSalesforceView(){
   if(enabled&&typeof mountSalesforce==='function')salesforceView??=mountSalesforce(document.querySelector('main.main'));
   else if(salesforceView){salesforceView.dispose();salesforceView=null;}
 }
+// Nest scripts only in navigation. Keep their record IDs, schemas and deep links.
+function hotlineScripts(){
+  if(outboundWorkspace||!TABS.some(([id])=>id==='nv'))return [];
+  return TABS.filter(([id])=>id!=='nv'&&!isOutboundModule(id)&&isConsultationTab(id));
+}
 let expandedModule='';
 function resetModuleScroll(){
   const top=document.querySelector('.main').getBoundingClientRect().top;
   if(top<0)window.scrollBy(0,top);
 }
-function selectTab(id,focusSearch=true){
+function selectTab(id,focusSearch=true,filters=null){
   projectSurvey?.leave();
   const target=TABS.find(entry=>entry[0]===id);
   if(!target)return;
   tabFilters.set(tab,{q,cat});
   tab=id;
-  expandedModule=moduleSubcategories(id).length?id:'';
-  const saved=tabFilters.get(tab);
+  expandedModule=(moduleSubcategories(id).length||(id==='nv'&&hotlineScripts().length))?id:'';
+  const saved=filters??tabFilters.get(tab);
   q=saved?.q||'';cat=saved?.cat||'';lim=30;
   const input=document.getElementById('q');
   input.value=q;input.placeholder=ui(target[2]);
@@ -4451,13 +4461,10 @@ function selectTab(id,focusSearch=true){
   if(focusSearch&&window.innerWidth>820)(salesforceView||input).focus({preventScroll:true});
 }
 function subcategoryGroupId(id){return 'module-subcategories-'+id;}
-function selectModuleCategory(category){
-  projectSurvey?.leave();
-  q='';cat=category;lim=30;searchEverywhere=false;
-  document.getElementById('q').value='';
+function selectModuleCategory(id,category){
+  searchEverywhere=false;
   document.getElementById('search-all').checked=false;
-  resetModuleScroll();
-  drawTabs();drawCats();drawDataStatus();drawList();
+  selectTab(id,false,{q:'',cat:category});
   document.getElementById(subcategoryGroupId(tab))?.querySelector('[aria-current=true]')?.focus({preventScroll:true});
 }
 function editModuleCategory(id,draft,mark,key){
@@ -4522,30 +4529,43 @@ function drawTabs(){
   const existing=new Map(Array.from(nav.children,node=>[node.dataset.module,node]));
   if(!TABS.length)document.getElementById('mt').textContent=outboundWorkspace?'Outbound Team':DATA.title;
   let cursor=nav.firstElementChild;
+  const scripts=hotlineScripts();
+  const currentScript=scripts.find(([id])=>id===tab);
+  if(currentScript)expandedModule='nv';
   for(const [id,label] of TABS){
+    if(scripts.some(([key])=>key===id))continue;
     const active=id===tab, name=moduleText(id,label);
+    const inside=id==='nv'&&!!currentScript;
+    const selected=active||inside;
     const icon=defaultModuleIcon(id,label);
     const prior=existing.get(id),node=prior||moduleNavButton(id,icon);
     existing.delete(id);
     const button=node.firstElementChild,children=node.querySelector('.module-subcategories');
     const subcategories=moduleSubcategories(id);
-    button.classList.toggle('on',active);
+    const hasChildren=subcategories.length>0||(id==='nv'&&scripts.length>0);
+    button.classList.toggle('on',selected);
     button.setAttribute('aria-current',active?'page':'false');
     button.setAttribute('aria-label',name);
     button.title=name;
     showNavIcon(button.firstElementChild,currentPrefs.icons['module:'+id]);
     if(prior&&button.children[1].textContent!==name)button.firstElementChild.lastElementChild.replaceWith(toolIcon(icon));
     button.children[1].textContent=name;
-    button.children[2].toggleAttribute('hidden',!subcategories.length);
+    button.children[2].toggleAttribute('hidden',!hasChildren);
     children.replaceChildren();
-    if(subcategories.length){
+    if(hasChildren){
       button.setAttribute('aria-controls',children.id);
-      setModuleDisclosure(button,active&&expandedModule===id);
+      setModuleDisclosure(button,selected&&expandedModule===id);
       children.setAttribute('aria-label',ui('Mục con của {name}').replace('{name}',name));
-      for(const category of ['',...subcategories]){
-        const label=category?categoryLabel(id,category):ui(id==='nv'?'Tất cả nghiệp vụ':'Tất cả danh mục');
-        children.append(h('button',{type:'button','aria-current':String(category===cat),
-          onclick:()=>selectModuleCategory(category)},[h('span',{class:'subcategory-label',text:label})]));
+      if(id==='nv')for(const [key,title] of scripts){
+        const icon=navIcon(defaultModuleIcon(key,title));
+        showNavIcon(icon,currentPrefs.icons['module:'+key]);
+        children.append(h('button',{type:'button',class:'script-link','aria-current':String(tab===key),
+          onclick:()=>selectTab(key)},[icon,h('span',{class:'subcategory-label',text:moduleText(key,title)})]));
+      }
+      for(const category of id==='nv'?subcategories:['',...subcategories]){
+        const label=category?categoryLabel(id,category):ui('Tất cả danh mục');
+        children.append(h('button',{type:'button','aria-current':String(active&&category===cat),
+          onclick:()=>selectModuleCategory(id,category)},[h('span',{class:'subcategory-label',text:label})]));
       }
     }else{
       setModuleDisclosure(button,false);
@@ -4554,7 +4574,7 @@ function drawTabs(){
     }
     if(node!==cursor)nav.insertBefore(node,cursor);
     cursor=node.nextElementSibling;
-    if(active)document.getElementById('mt').textContent=name;
+    if(selected)document.getElementById('mt').textContent=inside?moduleText(currentScript[0],currentScript[1]):name;
   }
   for(const node of existing.values())node.remove();
 }
