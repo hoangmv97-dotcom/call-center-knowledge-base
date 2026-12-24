@@ -210,3 +210,15 @@ table:has(.deleteIcon) th:last-child{padding-right:calc(.4rem + var(--action-siz
  .templates .pickRow{display:grid;grid-template-columns:minmax(0,1fr)}
  :is(.composeMail,.editTemplate) .fields{grid-template-columns:minmax(0,1fr)}
 }
+
+:host([data-layout=grid]) .scroll{overflow:visible}
+:host([data-layout=grid]) table{display:block;width:100%;min-width:0}
+:host([data-layout=grid]) thead{display:none}
+:host([data-layout=grid]) tbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));gap:.7rem;padding:.7rem}
+:host([data-layout=grid]) tbody tr[data-id]{display:flex;align-items:center;position:relative;flex-wrap:wrap;gap:.65rem;min-width:0;padding:.8rem;border:1px solid var(--line);border-radius:.8rem}
+:host([data-layout=grid]) tbody tr[data-id] td{display:block;position:static;width:auto;border:0;text-align:start;padding:0;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+:host([data-layout=grid]) tr[data-id] td:nth-child(2){flex:1 1 calc(100% - var(--action-size) - .7rem)}
+:host([data-layout=grid]) tr[data-id] td:last-child{flex:1 1 100%;margin-top:auto}
+:host([data-layout=grid]) .rowTime{width:100%;justify-content:space-between;gap:.25rem}
+:host([data-layout=grid]) .ticketTimes{white-space:normal;overflow-wrap:anywhere}
+:host([data-layout=grid]) tr:has(.empty){grid-column:1/-1;display:block}

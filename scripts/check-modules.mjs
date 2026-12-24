@@ -106,3 +106,28 @@ const draftURL=new URL(new URL(mailLink(mail,true).url).searchParams.get('mailto
 assert.equal(draftURL.pathname,mail.to);
 assert.equal(draftURL.searchParams.get('body').replaceAll('\r',''),mail.body);
 console.log('OK: approval transition, correct agent, one or two leave types and Outlook draft.');
+
+// The view preference is local, scoped to one module and optional in private browsing.
+{
+ const source=readFileSync('index.html','utf8');
+ const prefs=new Map();
+ const storage={getItem:key=>prefs.get(key),setItem:(key,value)=>prefs.set(key,value)};
+ const layout=runInNewContext(source.slice(source.indexOf('function layoutPicker('),source.indexOf('function labelGridRows('))+'\nlayoutPicker',{
+   ui:text=>text, localStorage:storage,
+   h:()=>({children:[],append(button){this.children.push(button)}}),
+   recordAction:(label,icon,click)=>({dataset:{},click,setAttribute(key,val){this[key]=val}})
+ });
+ const target={dataset:{}};
+ const pick=(key,initial)=>layout(key,target,initial).children;
+ const buttons=pick('hotline:bt','grid');
+ assert.equal(target.dataset.layout,'grid');
+ buttons[1].click();
+ assert.deepEqual(buttons.map(b=>b['aria-pressed']),['false','true']);
+ pick('hotline:sp','grid');
+ assert.equal(target.dataset.layout,'grid');
+ pick('hotline:bt','grid');
+ assert.equal(target.dataset.layout,'list');
+ storage.getItem=storage.setItem=()=>{throw Error('Storage disabled')};
+ pick('hub:tickets')[0].click();
+ assert.equal(target.dataset.layout,'grid');
+}

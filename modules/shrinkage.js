@@ -98,6 +98,7 @@ function renderShrinkage(getConfig=()=>null){
         ])])
       ]));
     }
+    labelGridRows(columns,body);
   }
   async function read(){
     if(pendingRead||document.visibilityState==='hidden')return;

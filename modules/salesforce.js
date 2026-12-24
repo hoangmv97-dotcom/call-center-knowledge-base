@@ -175,7 +175,7 @@ function mountSalesforce(main){
     h('header',{class:'module-header'},[h('div',{class:'mh workspace-header'},[
       h('h2',{id:'sf-title',text:'Tra Cứu Salesforce'}),
       h('p',{text:'Nhập từ khóa hoặc chọn một dòng để điền 4 trường bên dưới.'})
-    ]),tools,h('div',{class:'sf-panel'},[group,filters]),count]),
+    ]),tools,h('div',{class:'sf-panel'},[group,filters]),h('div',{class:'results-layout'},[count,layoutPicker('salesforce',grid)])]),
     h('div',{class:'module-body'},[grid,blank])
   ]);
   main.append(view);
@@ -436,6 +436,7 @@ function mountSalesforce(main){
         if(row===selected)tr.classList.add('selected');
         fragment.append(tr);
       }
+      labelGridRows(header,fragment);
       tbody.append(fragment);
       if(index<matches.length)pendingFrame=requestAnimationFrame(appendBatch);
     }

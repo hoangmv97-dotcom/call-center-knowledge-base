@@ -33,17 +33,17 @@ assert.match((await request(path+'?download=1')).headers.get('content-dispositio
 
 const slice=(from,to)=>html.slice(html.indexOf(from),html.indexOf(to,html.indexOf(from)));
 const h=(tag,props,children=[])=>({tag,...props,children,append(child){children.push(child)}});
-const opened=[];
-const display=Function('h','openPdf',[
-  "const hostedEdition=true,location={protocol:'https:'},DATA={},fieldMeta=()=>null,ui=x=>x,toolIcon=()=>null;",
+const opened=[],images=[];
+const display=Function('h','openPdf','openImg',[
+  "const hostedEdition=true,location={protocol:'https:'},DATA={},norm=x=>String(x||'').toLowerCase(),imageSource=item=>item.img,fieldMeta=()=>null,ui=x=>x,toolIcon=()=>null;",
   slice('const attachmentTypes =','function validateAttachment('),
-  slice('function displayAttachments(','async function openPdf('),
+  slice('function usesGalleryFiles(','function previewGestures('),
   'return displayAttachments;'
-].join('\n'))(h,(...args)=>opened.push(args));
+].join('\n'))(h,(...args)=>opened.push(args),(...args)=>images.push(args));
 const root=h('div'),remote={id,remoteItem:'~uploads',name,size:file.length};
 const data='data:application/pdf;base64,'+file.toString('base64');
 display(root,{attachments:[remote,{name:'Embedded.pdf',data},{...remote,name:'Original.docx'}]});
-const [hosted,embedded,word]=root.children[0].children.map(row=>row.children[0].children[2]);
+const [hosted,embedded,word]=root.children[0].children.filter(x=>x.class==='attach-file').map(row=>row.children[0].children[2]);
 assert.equal(hosted.tag,'button');
 assert.equal(hosted.children[1].text,'Xem trước');
 hosted.onclick();
@@ -51,4 +51,10 @@ embedded.onclick();
 assert.deepEqual(opened,[[path,name],[data,'Embedded.pdf']]);
 assert.equal(word.download,'Original.docx');
 assert.equal(word.href,path+'?download=1');
+const gallery=h('div'),png='data:image/png;base64,AAAA';
+display(gallery,{tab:'bt',title:'Chart',img:path,_preview:{path:'thumb'},attachments:[{name:'New.png',data:png}]});
+const galleryRows=gallery.children[0].children.filter(x=>x.class==='attach-file');
+assert.equal(galleryRows.length,2);
+for(const row of galleryRows)row.children[0].children[2].onclick();
+assert.deepEqual(images,[[path,'Chart'],[png,'New.png']]);
 console.log('PDF preview, inline response, byte ranges, reader assets and other downloads passed');

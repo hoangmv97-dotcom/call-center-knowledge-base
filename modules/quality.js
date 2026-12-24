@@ -127,6 +127,7 @@ function renderQualityReports(getConfig){
         button('Chỉnh sửa',()=>editAgent(report,agent),'edit'),isLeader?button('Xóa',()=>removeAgent(report,agent),'remove'):null
       ])])]:[])
     ])):[h('tr',{},[h('td',{colspan:canManage?5:4,text:ui(agents.length?'Không tìm thấy nhân sự.':'Chưa có điểm QA.')})])]));
+    labelGridRows(rows.parentNode.tHead.rows[0],rows);
   }
   async function save(change,id,version){
     const response=await appFetch(endpoint(id),{method:'PUT',headers:{'Content-Type':'application/json'},
