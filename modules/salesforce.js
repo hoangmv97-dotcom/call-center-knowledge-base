@@ -316,7 +316,7 @@ function mountSalesforce(main){
     let selected=category.value,limit=50;
     const rename=actionButton('Chỉnh sửa danh mục','edit',()=>categoryDialog('edit'),'edit');
     const remove=actionButton('Xóa danh mục','remove',()=>categoryDialog('remove'),'remove');
-    const more=h('button',{text:'Hiện thêm',onclick:()=>{limit+=50;draw()}});
+    const more=moreResults(0,()=>{limit+=50;draw()});
     panel.body.append(h('div',{class:'sf-manager-tools'},[
       salesforceField('Danh mục',pick),salesforceField('Tìm bản ghi',query)
     ]),workspaceActions([
@@ -360,6 +360,7 @@ function mountSalesforce(main){
         (!needle||row.cells.some(cell=>norm(cell).includes(needle))));
       summary.textContent=matches.length+' / '+rows.length+' bản ghi';
       more.hidden=matches.length<=limit;
+      if(!more.hidden)more.setAttribute('aria-label',more.title=ui('Hiện thêm (')+(matches.length-limit)+ui(' kết quả nữa)'));
       list.replaceChildren(...matches.slice(0,limit).map(row=>h('div',{class:'sf-column-row'},[
         h('div',{class:'sf-manager-item'},[
           h('strong',{text:row.cells[3]||row.cells[4]}),
