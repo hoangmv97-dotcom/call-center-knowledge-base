@@ -149,9 +149,6 @@ nav{gap:.23rem}
 .side-collapsed .module-disclosure{display:none}
 @media(prefers-reduced-motion:reduce){.module-disclosure,.module-chevron{transition:none}}
 .module-subcategories button{padding:.35rem .5rem;text-align:start;font-size:calc(.86 * var(--text-unit));color:#e8f1ff;background:transparent;border:1px solid transparent;overflow-wrap:anywhere}
-.module-subcategories .script-link{display:flex;align-items:center;gap:.4rem}
-.module-subcategories .script-link .nav-icon{width:var(--icon-unit);height:var(--icon-unit)}
-.module-subcategories .script-link svg{width:100%;height:100%}
 .module-subcategories button:hover,.module-subcategories button[aria-current=true]{background:#ffffff20;border-color:#ffffff50}
 .nv>span:nth-child(2){min-width:0;overflow-wrap:anywhere;transform-origin:left center}
 
@@ -4557,10 +4554,8 @@ function drawTabs(){
       setModuleDisclosure(button,selected&&expandedModule===id);
       children.setAttribute('aria-label',ui('Mục con của {name}').replace('{name}',name));
       if(id==='nv')for(const [key,title] of scripts){
-        const icon=navIcon(defaultModuleIcon(key,title));
-        showNavIcon(icon,currentPrefs.icons['module:'+key]);
-        children.append(h('button',{type:'button',class:'script-link','aria-current':String(tab===key),
-          onclick:()=>selectTab(key)},[icon,h('span',{class:'subcategory-label',text:moduleText(key,title)})]));
+        children.append(h('button',{type:'button','aria-current':String(tab===key),
+          onclick:()=>selectTab(key)},[h('span',{class:'subcategory-label',text:moduleText(key,title)})]));
       }
       for(const category of id==='nv'?subcategories:['',...subcategories]){
         const label=category?categoryLabel(id,category):ui('Tất cả danh mục');
