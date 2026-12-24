@@ -10,14 +10,6 @@ const previewRequest=(()=>{
   const email='agent@example.invalid';
   const settings={...ticketDefaults(),agents:['Agent A','Agent B'],emails:[email]};
   const now=Date.now();
-  for(const item of data.items.filter(row=>row.tab==='outbound')){
-    const key='vitadairy.awo.'+item.id+'.v1';
-    if(localStorage.getItem(key)===null)localStorage.setItem(key,JSON.stringify({leads:['A','B'].map((code,i)=>({
-      id:'demo-'+code,number:String(i+1),phone:'000000000'+(i+1),name:'Khách mẫu '+code,
-      product:'Sản phẩm '+code,date:new Date().toLocaleDateString('vi-VN'),
-      province:i?'Hà Nội':'Đà Nẵng',batch:'Demo',agent:'Agent '+code
-    }))}));
-  }
   if(!read('tickets',null))save('tickets',[{
     kind:'ticket',id:1,serial:1,version:1,mine:true,subject:'Hỗ trợ kiểm tra mã QR',body:'Khách mẫu cần hỗ trợ nhập mã QR.',
     department:'hotline',creatorEmail:email,to:'',cc:'',bcc:'',name:'Agent A',team:0,priority:1,

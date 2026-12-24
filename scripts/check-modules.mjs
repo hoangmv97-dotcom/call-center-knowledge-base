@@ -31,6 +31,23 @@ for(const path of routes.concat(excelRoutes)){
 // Old backups should yield normal fields without leaking style metadata into the data.
 const hotline=await (await send('/hotline')).text();
 assert.doesNotMatch(hotline,/field-format|Định dạng chữ|Định dạng tất cả các trường|formatControls|styleField|recordFormat|addFormatting|Gạch đầu dòng/);
+// The former Outbound tab can still exist in shared data and older backups.
+const navigation=hotline.slice(hotline.indexOf('const legacyHints='),hotline.indexOf('var root=document.getElementById'));
+const normalize=hotline.match(/^function norm\(s\).*$/m)[0];
+function visibleRecords(labels,outboundWorkspace){
+ const DATA={parentOrder:Object.keys(labels),tabs:labels,items:Object.keys(labels).map(tab=>({tab}))};
+ const original=structuredClone(DATA);
+ const result=runInNewContext(normalize+'\n'+navigation+
+   "\nsearchEverywhere=true; [TABS.map(([id])=>id),searchPool().map(item=>item.tab)]",
+   {DATA,hostedEdition:true,outboundWorkspace,q:'test'});
+ assert.deepEqual(DATA,original);
+ return structuredClone(result);
+}
+const archived={l:'Always On Project',workspace:'outbound'};
+const labels={nv:{l:'Hotline'},old:archived,active:{l:'Campaign',workspace:'outbound'}};
+assert.deepEqual(visibleRecords(labels,true),[['active'],['active']]);
+assert.deepEqual(visibleRecords(labels,false),[['nv'],['nv']]);
+assert.deepEqual(visibleRecords({outbound:{l:'  ALWAYS   ON Project '}},true),[[],[]]);
 const validate=runInNewContext('('+hotline.match(/^function validateDataset\(data\) \{[\s\S]*?^\}/m)[0]+')');
 const clean={title:'Hotline',parentOrder:['nv'],tabs:{nv:{l:'Hotline',fieldOptions:{title:{key:'title',label:'Tiêu đề',required:true}}}},
  fields:{nv:[{key:'x_day',label:'Ngày',type:'longtext',visible:true}]},

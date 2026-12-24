@@ -22,8 +22,6 @@ const ticketPane=read('tickets/client.js')
   .replace('/*LOCAL_STORE*/',()=>read('tickets/local.js'))
   .replace('/*TICKET_HTML*/',()=>JSON.stringify('<style>'+read('tickets/style.css')+iconStyles+'</style>'+read('tickets/view.html')));
 // Each section is a separate page. Project shares the schedule renderer.
-const lapserModule=read('lapser/client.js').replace('/*SURVEY_LOGIC*/',()=>read('lapser/logic.js'))
-  .replace('/*SURVEY_TEMPLATE*/',()=>read('lapser/template.js'));
 const hubModules={tickets:ticketPane};
 for(const name of ['schedule','shrinkage','quality','report'])hubModules[name]=read('modules/'+name+'.js').replace('/*MAIL_LINK*/',()=>mailLink);
 const source=sourceHTML.replace('/*SALESFORCE_MODULE*/',()=>read('modules/salesforce.js'));
@@ -46,13 +44,12 @@ if(!formLabels||!formControls||!scheduleTeams)throw new Error('Missing shared fo
 if(!validator)throw new Error('Missing shared dataset validator');
 const app = source.match(/<script id="app">([\s\S]*?)<\/script>/)?.[1];
 if (!app || !page.includes('<html lang="vi" data-edition="site"')) throw new Error('Missing application or site edition marker');
-new Script(app.replace('/*LAPSER_MODULE*/',()=>lapserModule),{filename:'lapser.html'});
+new Script(app,{filename:'workspace.html'});
 for(const [name,script] of Object.entries(hubModules))new Script(app.replace('/*HUB_MODULE*/',()=>script),{filename:name+'.html'});
 runInNewContext('('+validator+')(seed)', {seed:structuredClone(data)});
 mkdirSync(new URL('dist/server/',import.meta.url),{recursive:true});
 writeFileSync(new URL('dist/server/index.js',import.meta.url),
   'const pdfAssets='+JSON.stringify(pdfAssets)+';\n'+
-  'const lapserModule='+JSON.stringify(lapserModule)+';\n'+
   'const hubModules='+JSON.stringify(hubModules)+';\nconst spreadsheet='+JSON.stringify(spreadsheet)+';\n'+
   'const page='+JSON.stringify(page)+';\nconst types='+JSON.stringify(types)+';\nconst seed='+JSON.stringify(data)+';\n'+
   validator+'\n'+formLabels+'\n'+formControls+'\n'+scheduleTeams+'\n'+leaveTypes+'\n'+leaveTeams+'\n'+leaveDays+'\n'+api);
@@ -60,4 +57,4 @@ writeFileSync(new URL('dist/server/index.js',import.meta.url),
 cpSync(new URL('drizzle/',import.meta.url),new URL('dist/drizzle/',import.meta.url),{recursive:true});
 
 // Shared build inputs for the isolated static preview.
-export {page, spreadsheet, hubModules, lapserModule};
+export {page, spreadsheet, hubModules};

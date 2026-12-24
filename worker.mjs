@@ -722,7 +722,6 @@ export default {
       const view=section==='project'?'schedule':section;
       const pane=!workspace&&Object.hasOwn(hubModules,view)?hubModules[view]:'';
       let rendered=page.replace('<!--EXCEL-->',()=>workspace||section==='quality'?spreadsheet:'')
-        .replace('/*LAPSER_MODULE*/',()=>workspace&&(section==='outbound'||url.searchParams.has('muc'))?lapserModule:'')
         .replace('/*HUB_MODULE*/',()=>pane);
       if(role)rendered=rendered.replace('data-edition="site"','data-admin="allowed" data-role="'+role+'" data-edition="site"');
       return new Response(rendered,{headers:{...noCache,'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex, nofollow','Content-Security-Policy':"frame-ancestors 'self' https://chatgpt.com https://*.chatgpt.com"}});

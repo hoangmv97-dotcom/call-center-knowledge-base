@@ -18,7 +18,7 @@ test('view and API paths, search, conditional requests, no proxy of platform cre
   for(const [input,expected] of [
     ['/','/'],['/api/entry?__route=home&khu=tickets','/?khu=tickets'],
     ['/hotline','/hotline'],['/api/entry?__route=hotline','/hotline'],
-    ['/?khu=outbound&survey=lapser','/?khu=outbound&survey=lapser'],
+    ['/?khu=outbound&muc=outbound','/?khu=outbound&muc=outbound'],
     ['/api/entry?__route=api%2Ftickets&fields=1','/api/tickets?fields=1'],
     ['/api/data?__route=api/data','/api/data']
   ]){

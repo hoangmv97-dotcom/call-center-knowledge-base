@@ -93,7 +93,7 @@ dialog{
 :root{font-size:clamp(16px,1.26vw,24px);--text-unit:calc(1rem * var(--text-scale,1));--icon-unit:calc(1rem * var(--icon-scale,1))}
 /* Shared Ticket typography. The user scale applies once, even inside nested modules. */
 :root{
-  --type-module:calc(1.55 * var(--text-unit));
+  --type-module:calc((1.55rem - 2px) * var(--text-scale,1));
   --type-dialog:calc(1.25 * var(--text-unit));
   --type-section:calc(.95 * var(--text-unit));
   --type-subject:calc(.88 * var(--text-unit));
@@ -135,7 +135,7 @@ dialog :is(.mut,small){font-size:var(--type-subject)}
 .sidebar-brand .bt{margin-top:.55rem;text-wrap:balance}
 .bs{font-size:calc(.82 * var(--text-unit))}
 nav{gap:.23rem}
-.nv,.dock-button{gap:.65rem;font-weight:600;font-size:calc(.94 * var(--text-unit));line-height:1.6}
+.nv,.dock-button{gap:.65rem;font-weight:600;font-size:var(--type-body);line-height:1.6}
 .dock-button{display:flex;align-items:center;color:#e8f1ff}
 .module-nav{flex:none;max-width:100%}
 .module-chevron{display:inline-grid;place-items:center;align-self:center;flex:none;margin-inline-start:auto;transition:transform .24s ease}
@@ -148,7 +148,7 @@ nav{gap:.23rem}
 .module-subcategories{display:grid;gap:.22rem;margin:.25rem 0 .45rem .85rem;padding-inline-start:.6rem;border-inline-start:1px solid #ffffff50}
 .side-collapsed .module-disclosure{display:none}
 @media(prefers-reduced-motion:reduce){.module-disclosure,.module-chevron{transition:none}}
-.module-subcategories button{padding:.35rem .5rem;text-align:start;font-size:calc(.86 * var(--text-unit));color:#e8f1ff;background:transparent;border:1px solid transparent;overflow-wrap:anywhere}
+.module-subcategories button{padding:.35rem .5rem;text-align:start;font-size:var(--type-body);color:#e8f1ff;background:transparent;border:1px solid transparent;overflow-wrap:anywhere}
 .module-subcategories button:hover,.module-subcategories button[aria-current=true]{background:#ffffff20;border-color:#ffffff50}
 .nv>span:nth-child(2){min-width:0;overflow-wrap:anywhere;transform-origin:left center}
 
@@ -480,7 +480,7 @@ html[data-mode=dark] .prefs-dialog{
 .sheet-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem}
 .hub-app .sheet-controls .workspace-tools{margin-bottom:.45rem}
 .module-header .cnt{margin:.25rem .12rem}
-.survey-controls:not(:empty){display:grid;gap:.45rem;margin:.4rem 0}
+.module-header.no-tabs :is(.sbar,.all-parents,.cnt){display:none}
 @media(max-height:700px), (max-width:620px){
  .module-header{padding-block-start:max(.55rem,env(safe-area-inset-top,0px))}
  .module-header .mh{margin-bottom:.45rem;padding-block:.5rem}
@@ -2089,13 +2089,19 @@ function outboundModule(data,key){
 }
 function isOutboundModule(key){return outboundModule(DATA,key);}
 function workspaceTabs(data=DATA){
-  return parentTabs(data).filter(([key])=>!hostedEdition||outboundModule(data,key)===outboundWorkspace);
+  // Keep archived data intact in shared storage and full backups.
+  return parentTabs(data).filter(([key,label])=>{
+    const outbound=outboundModule(data,key);
+    if(outbound&&norm(label).replace(/[^a-z0-9]/g,'')==='alwaysonproject')return false;
+    return !hostedEdition||outbound===outboundWorkspace;
+  });
 }
-function inWorkspace(item){return !hostedEdition||isOutboundModule(item.tab||'nv')===outboundWorkspace;}
+function inWorkspace(item){return visibleTabs.has(item.tab||'nv');}
 function updateEntryWorkspace(){
   if(hostedEdition&&entryModule&&Object.hasOwn(DATA.tabs,entryModule)&&isOutboundModule(entryModule))outboundWorkspace=true;
 }
 let TABS=workspaceTabs(),searchEverywhere=false;
+const visibleTabs=new Set(TABS.map(([id])=>id));
 function searchPool(){return searchEverywhere&&q.trim()?DATA.items.filter(inWorkspace):DATA.items.filter(inTab);}
 var root=document.getElementById('root');
 function norm(s){return String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');}
@@ -2284,7 +2290,9 @@ function refresh() {
   document.querySelector('.all-parents').lastChild.textContent=ui(hostedEdition?'Tìm trong tất cả mục của đội':'Tìm trong tất cả trường lớn');
   for(const [id,label] of [['tabs','Các mục tra cứu'],['q','Tìm kiếm trong mục đang chọn'],['cat','Lọc theo danh mục']])document.getElementById(id).setAttribute('aria-label',ui(label));
   TABS=workspaceTabs();
-  if(!TABS.some(([id])=>id===tab)){
+  visibleTabs.clear();
+  for(const [id] of TABS)visibleTabs.add(id);
+  if(!visibleTabs.has(tab)){
     tab=TABS[0]?.[0]||'';q='';cat='';lim=30;
     document.getElementById('q').value='';
   }
@@ -2322,7 +2330,7 @@ function enableSharedEditing(){
 }
 function startSharedSync(){
   let checking=false,expired=false,pendingTag;
-  const busy=()=>saving||document.body.inert||projectSurvey?.active()||
+  const busy=()=>saving||document.body.inert||
     !!document.querySelector('dialog[open],.tt');
   async function check(force=false){
     if(checking||expired||(!force&&document.hidden)||saving)return;
@@ -2357,11 +2365,8 @@ function startSharedSync(){
       loadSharedState(state);
       enableSharedEditing();
       if(initialLoad&&entryModule&&Object.hasOwn(DATA.tabs,entryModule))tab=entryModule;
-      const project=initialLoad&&projectSurvey?.resolve(entryParams.get('survey'));
-      if(project)tab=project.tab;
       pendingTag=undefined;
       refresh();
-      if(project)projectSurvey.open(project,false);
       if(!initialLoad)notice(ui('Dữ liệu dùng chung đã cập nhật.'));
       if(openEditorOnLoad){openEditorOnLoad=false;openDataEditor();}
     }catch{
@@ -3136,8 +3141,6 @@ function reparentChild(record,from,target,fields){
   }
   record.tab=target;
 }
-let projectSurvey;
-/*LAPSER_MODULE*/
 function isConsultationTab(id){
   return norm(DATA.tabs[id]?.l).trim().replace(/\s+/g,' ')==='kich ban tu van';
 }
@@ -4311,6 +4314,13 @@ function drawList(){
     for(const id of ['list','cnt'])document.getElementById(id).replaceChildren();
     return;
   }
+  if(!TABS.length){
+    document.getElementById('cnt').replaceChildren();
+    const box=document.getElementById('list');
+    box.className='';
+    box.replaceChildren(h('p',{class:'mut',text:ui('Chưa có danh mục nào.')}));
+    return;
+  }
   const subcategorySelected=cat&&moduleSubcategories(tab).includes(cat);
   var res=search(),tot=searchPool().filter(item=>!subcategorySelected||item.cat===cat).length,box=document.getElementById('list');box.textContent='';box.className=tab==='bt'&&!(searchEverywhere&&q.trim())?'grid':'';
   document.getElementById('cnt').textContent=res.length+' / '+tot+(tab==='bt'?ui(' ảnh'):ui(' kết quả'));
@@ -4326,10 +4336,8 @@ function drawList(){
   if(parentHits.length)document.getElementById('cnt').textContent+=' · '+parentHits.length+ui(' trường lớn');
   if(!res.length&&!parentHits.length)box.appendChild(h('p',{class:'mut',text:(tab==='bt'&&!tot)?ui('Chưa có ảnh nào trong thư mục này.'):ui('Không tìm thấy. Thử từ khóa ngắn hơn hoặc bỏ dấu.')}));
   for(const {it} of res.slice(0,lim)){
-    const survey=projectSurvey?.matches(it);
-    const title=h('button',{type:'button',class:'record-title',text:it.title,...(survey?
-      {title:'Mở khảo sát',onclick:()=>projectSurvey.open(it)}:
-      {'aria-haspopup':'dialog',title:ui('Mở chi tiết nghiệp vụ'),onclick:()=>recordPanel(it,false)})});
+    const title=h('button',{type:'button',class:'record-title',text:it.title,
+      'aria-haspopup':'dialog',title:ui('Mở chi tiết nghiệp vụ'),onclick:()=>recordPanel(it,false)});
     const category=it.cat&&visibleField(it,'cat')
       ?h('span',{class:'badge',text:categoryLabel(it.tab,it.cat)}):null;
     const price=childLayout(it)==='price'&&visibleField(it,'price')?fieldValue(it,'price').trim():'';
@@ -4342,7 +4350,7 @@ function drawList(){
         }
       }]]):null
     ]);
-    if(survey||isAgentScript(it))card.onclick=e=>{
+    if(isAgentScript(it))card.onclick=e=>{
       if(!e.target.closest('button,.admin-actions'))title.click();
     };
     box.append(card);
@@ -4443,7 +4451,6 @@ function resetModuleScroll(){
   if(top<0)window.scrollBy(0,top);
 }
 function selectTab(id,focusSearch=true,filters=null){
-  projectSurvey?.leave();
   const target=TABS.find(entry=>entry[0]===id);
   if(!target)return;
   tabFilters.set(tab,{q,cat});
@@ -4504,7 +4511,7 @@ function setModuleDisclosure(button,expanded){
 function moduleNavButton(id,icon){
   const button=h('button',{type:'button',class:'nv',onclick:()=>{
     const collapsed=document.documentElement.classList.contains('side-collapsed');
-    if(projectSurvey?.active()||collapsed||!button.hasAttribute('aria-controls')){selectTab(id,!collapsed);return;}
+    if(collapsed||!button.hasAttribute('aria-controls')){selectTab(id,!collapsed);return;}
     if(tab!==id)selectTab(id,false);
     else{
       expandedModule=expandedModule!==id?id:'';
@@ -4524,7 +4531,9 @@ function drawTabs(){
   syncSalesforceView();
   const nav=document.getElementById('tabs');
   const existing=new Map(Array.from(nav.children,node=>[node.dataset.module,node]));
-  if(!TABS.length)document.getElementById('mt').textContent=outboundWorkspace?'Outbound Team':DATA.title;
+  const heading=document.getElementById('mt');
+  heading.closest('.module-header').classList.toggle('no-tabs',!TABS.length);
+  if(!TABS.length)heading.textContent=outboundWorkspace?'Outbound Team':DATA.title;
   let cursor=nav.firstElementChild;
   const scripts=hotlineScripts();
   const currentScript=scripts.find(([id])=>id===tab);
@@ -4569,7 +4578,7 @@ function drawTabs(){
     }
     if(node!==cursor)nav.insertBefore(node,cursor);
     cursor=node.nextElementSibling;
-    if(selected)document.getElementById('mt').textContent=inside?moduleText(currentScript[0],currentScript[1]):name;
+    if(selected)heading.textContent=inside?moduleText(currentScript[0],currentScript[1]):name;
   }
   for(const node of existing.values())node.remove();
 }
