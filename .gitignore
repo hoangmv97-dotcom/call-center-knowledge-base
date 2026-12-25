@@ -50,3 +50,7 @@ Thumbs.db
 
 # Real Cloudflare bindings are configured locally.
 wrangler.toml
+
+# PC production and test data
+.pc-data/
+.pc-test-data/

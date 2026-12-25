@@ -1,4 +1,4 @@
-// Cloudflare is the authority for rendered views, permissions and shared data.
+// The PC backend is the authority for rendered views, permissions and shared data.
 // Only a server-configured origin is allowed; never accept a target from the caller.
 // Never proxy the caller's host, Vercel cookies, authorization or identity headers.
 const production = 'https://call-center-knowledge-base.vercel.app';

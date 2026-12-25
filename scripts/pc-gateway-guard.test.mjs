@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {protectWorker} from '../cloudflare/gateway-guard.mjs';
+import {protectWorker} from '../pc/gateway-guard.mjs';
 const secret='test-only-'+ 'x'.repeat(40);
 const env={HOTLINE_GATEWAY_SECRET:secret,HOTLINE_DATA_READY:'1',HOTLINE_SESSION_SECRET:'test-only',DB:{},BUCKET:{}};
 const workerOrigin='https://worker.example.invalid';

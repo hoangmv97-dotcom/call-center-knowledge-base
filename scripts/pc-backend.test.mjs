@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {LocalD1,LocalBucket,objectSchema} from '../pc/storage.mjs';
+import {makeHttpServer} from '../pc/http.mjs';
+import {protectWorker} from '../pc/gateway-guard.mjs';
+const secret='fake-test-only-'+ 'x'.repeat(40);
+test('SQLite D1 persistence, RETURNING, atomic batch rollback and foreign keys',async t=>{
+ const p=mkdtempSync(join(tmpdir(),'hotline-d1-test-'));t.after(()=>rmSync(p,{recursive:true,force:true}));
+ let db=new LocalD1(join(p,'tickets.sqlite'));
+ db.db.exec('CREATE TABLE a(id INTEGER PRIMARY KEY, name TEXT UNIQUE); CREATE TABLE b(id INTEGER REFERENCES a(id));');
+ const [s,r]=await db.batch([db.prepare('INSERT INTO a VALUES(?,?) RETURNING *').bind(1,'one'),db.prepare('SELECT * FROM a').bind()]);
+ assert.deepEqual(s.results,[{id:1,name:'one'}]); assert.equal(r.results[0].name,'one');
+ await assert.rejects(db.batch([db.prepare('INSERT INTO a VALUES(2,?)').bind('two'),db.prepare('INSERT INTO a VALUES(3,?)').bind('one')]));
+ assert.equal(await db.prepare('SELECT * FROM a WHERE id=2').first(),null);
+ await assert.rejects(db.prepare('INSERT INTO b VALUES(99)').run());
+ db.close();db=new LocalD1(join(p,'tickets.sqlite'));assert.equal(await db.prepare('SELECT name FROM a WHERE id=1').first('name'),'one');db.close();
+});
+test('object store persists binary metadata, atomic revisions, range, pagination and deletion',async t=>{
+ const p=mkdtempSync(join(tmpdir(),'hotline-object-test-'));t.after(()=>rmSync(p,{recursive:true,force:true}));
+ let b=new LocalBucket(join(p,'objects.sqlite'));b.db.exec(objectSchema);
+ const first=await b.put('uploads/1',new Uint8Array([0,1,2,255]),{httpMetadata:{contentType:'application/octet-stream'},customMetadata:{name:'Tệp thử'}});assert.equal(first.size,4);
+ assert.equal(await b.put('uploads/1','bad',{onlyIf:{etagDoesNotMatch:'*'}}),null);
+ assert.equal(await b.put('uploads/1','bad',{onlyIf:{etagMatches:'stale'}}),null);
+ const writes=await Promise.all([b.put('uploads/1','new',{onlyIf:{etagMatches:first.etag}}),b.put('uploads/1','other',{onlyIf:{etagMatches:first.etag}})]);assert.equal(writes.filter(Boolean).length,1);
+ await b.put('uploads/2',new Uint8Array([3,4,5]),{customMetadata:{name:'File'}});
+ b.close();b=new LocalBucket(join(p,'objects.sqlite'));
+ assert.deepEqual([...new Uint8Array(await (await b.get('uploads/2',{range:{offset:1,length:2}})).arrayBuffer())],[4,5]);
+ assert.equal((await b.head('uploads/2')).customMetadata.name,'File');
+ const page=await b.list({prefix:'uploads/',limit:1});assert.equal(page.truncated,true);
+ assert.equal((await b.list({prefix:'uploads/',cursor:page.cursor})).objects[0].key,'uploads/2');
+ await b.delete(['uploads/1','uploads/2']);assert.equal((await b.list()).objects.length,0);b.close();
+});
+test('PC HTTP adapter denies direct calls and keeps HTTPS origin, bodies, app cookies and roles',async t=>{
+ const origin='https://backend.example.invalid',env={HOTLINE_GATEWAY_SECRET:secret,HOTLINE_DATA_READY:'1',HOTLINE_SESSION_SECRET:'mock',DB:{},BUCKET:{}};
+ let n=0;
+ const handler=protectWorker({async fetch(req){n++;assert.equal(new URL(req.url).origin,origin);assert.equal(req.headers.get('origin'),origin);assert.equal(req.headers.get('cookie'),'__Host-hotline_admin=example');assert.equal(req.headers.get('x-hotline-admin'),'1');assert.equal(req.headers.get('x-hotline-gateway'),null);assert.equal(req.headers.get('cf-connecting-ip'),null);assert.deepEqual(await req.json(),{id:'test'});let r=Response.json({ok:true});r.headers.append('set-cookie','__Host-hotline_admin=a; Secure; HttpOnly');r.headers.append('set-cookie','__Host-ticket_device=b; Secure; HttpOnly');return r;}});
+ const server=makeHttpServer(handler,env,origin);await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
+ const url='http://127.0.0.1:'+server.address().port+'/api/data';
+ assert.equal((await fetch(url)).status,403);
+ const res=await fetch(url,{method:'POST',headers:{'x-hotline-gateway':secret,'x-hotline-admin':'1','origin':origin,'cookie':'__Host-hotline_admin=example','content-type':'application/json','cf-connecting-ip':'fake'},body:JSON.stringify({id:'test'})});
+ assert.equal(res.status,200);assert.equal(res.headers.getSetCookie().length,2);assert.equal(n,1);
+});
