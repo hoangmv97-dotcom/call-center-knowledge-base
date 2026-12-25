@@ -21,7 +21,8 @@ coverage/
 .dev.vars*
 .vercel/
 .wrangler/
-.openai/
+.openai/*
+!.openai/hosting.json
 .secrets/
 secrets/
 *credentials*.json

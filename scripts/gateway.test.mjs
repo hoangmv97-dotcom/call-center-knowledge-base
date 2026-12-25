@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import gateway from '../api/entry.mjs';
 
 const origin='https://call-center-knowledge-base.vercel.app';
-const backend='https://nghiep-vu-hotline-vitadairy.thanhdoan-110901.chatgpt.site';
+const backend='https://vitadairy-call-center-workspace.navychip128.chatgpt.site';
 const send=(path,options={},site=origin)=>gateway.fetch(new Request(site+path,options));
 
 test('view and API paths, search, conditional requests, no proxy of platform credentials',async t=>{
