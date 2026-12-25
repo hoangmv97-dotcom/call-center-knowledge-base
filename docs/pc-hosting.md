@@ -29,3 +29,21 @@ Sau khi build, chạy `node scripts/check-pc-live.mjs`: chạy Worker thực qua
 
 ## Baseline từ GitHub (không phải backup)
 Nếu Owner chọn khởi tạo riêng từ bản GitHub, sau khi build chạy `node scripts/init-pc-github.mjs <new-data-directory> --accept-github-baseline` (thư mục đích chưa tồn tại). Script lưu snapshot seed đã validate vào SQLite, kiểm tra đọc lại, tạo baseline-manifest.json ghi rõ các phần thiếu và chưa production-ready. Không ghi đè thư mục có sẵn, không đẩy database vào GitHub, không tự bật HOTLINE_DATA_READY. Bản main 2add50e chỉ có 6 bản ghi seed; lịch sử Ticket, Project, QA, lịch làm việc, file đính kèm, quyền/mật khẩu và dữ liệu backend cũ chưa được khôi phục. Chỉ cutover từ baseline khi Owner chấp nhận rõ việc bắt đầu lại các dữ liệu này, đặt xác thực mới an toàn và đã xác minh đường truyền HTTPS.
+
+
+## Cài đặt bản GitHub khởi tạo mới trên Windows
+Owner đã lựa chọn sử dụng baseline GitHub (không khôi phục lịch sử backend cũ). Trên PC, dùng Git/VS Code và Node.js 24, mở PowerShell tại thư mục source:
+
+```powershell
+node scripts/setup-pc-github.mjs --accept-github-baseline
+```
+
+Nhập và xác nhận mật khẩu Owner mới ngay tại terminal (không hiển thị). Script build source, tạo dữ liệu tại `%LOCALAPPDATA%\CallCenterKnowledgeBase\data`, giữ `.env.pc` trong thư mục cha, tạo session/gateway secret mới và verifier Owner. Thư mục mặc định phải chưa tồn tại; có thể truyền một đường dẫn mới riêng tư ngoài repository. Script không tự mở mạng, không in khóa, không ghi đè dữ liệu, không đồng bộ cloud. Xác minh NTFS ACL chỉ cho tài khoản chạy service/administrators được phép; dùng ổ mã hóa, ngoài thư mục đồng bộ. Mật khẩu Admin chỉ do Owner đặt sau khi cài đặt và đăng nhập. Cookie cũ không còn hiệu lực với session secret mới.
+
+Trạng thái mặc định `HOTLINE_DATA_READY=0` và origin `.invalid` nhằm ngăn khởi chạy trước khi kiểm tra. Chạy bộ test và xác nhận 6 record đúng với GitHub. Khi IT đã cấp HTTPS origin và hoàn tất kiểm tra an toàn, chỉnh `.env.pc` **trên PC**: thay origin bằng địa chỉ thực, đặt `HOTLINE_DATA_READY=1`. Dùng gateway secret giống nhau cho Vercel và PC qua quy trình bảo mật; không gửi qua chat. Sau đó khởi chạy từ thư mục source:
+
+```powershell
+node --env-file="$env:LOCALAPPDATA\CallCenterKnowledgeBase\.env.pc" pc/server.mjs
+```
+
+Đây chưa phải cutover; cần kiểm tra kết nối HTTPS, quyền truy cập, backup/restore và E2E trước khi chuyển production. Không dùng dữ liệu test làm production.
