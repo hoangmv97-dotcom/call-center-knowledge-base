@@ -3,13 +3,17 @@ import assert from 'node:assert/strict';
 import gateway from '../api/entry.mjs';
 
 const origin='https://call-center-knowledge-base.vercel.app';
-const backend='https://nghiep-vu-hotline-vitadairy.thanhdoan-110901.chatgpt.site';
+const backend='https://backend.example.invalid';
+const gatewaySecret='test-only-'+ 'x'.repeat(40);
+process.env.HOTLINE_BACKEND_ORIGIN=backend;
+process.env.HOTLINE_GATEWAY_SECRET=gatewaySecret;
 const send=(path,options={},site=origin)=>gateway.fetch(new Request(site+path,options));
 
 test('view and API paths, search, conditional requests, no proxy of platform credentials',async t=>{
   const mock=t.mock.method(globalThis,'fetch',async(target,init)=>{
     assert.equal(target.origin,backend);
     assert.equal(init.redirect,'manual');
+    assert.equal(init.headers.get('x-hotline-gateway'),gatewaySecret);
     assert.equal(init.headers.get('cookie'),'__Host-hotline_admin=example');
     for(const name of ['authorization','oai-authenticated-user-id','oai-authenticated-user-email','x-forwarded-host'])
       assert.equal(init.headers.has(name),false);
@@ -23,7 +27,7 @@ test('view and API paths, search, conditional requests, no proxy of platform cre
     ['/api/data?__route=api/data','/api/data']
   ]){
     const r=await send(input,{headers:{cookie:'_vercel=x; __Host-hotline_admin=example; other=a',
-      authorization:'omit','oai-authenticated-user-id':'omit','oai-authenticated-user-email':'omit','x-forwarded-host':'omit'}});
+      'x-hotline-gateway':'caller-value',authorization:'omit','oai-authenticated-user-id':'omit','oai-authenticated-user-email':'omit','x-forwarded-host':'omit'}});
     assert.equal(await r.text(),'ok');
     assert.equal(mock.mock.calls.at(-1).arguments[0].href,backend+expected);
     assert.match(r.headers.get('cache-control'),/no-store/);
@@ -91,4 +95,28 @@ test('forward leave cancellation to role checks only for same-origin production 
   assert.equal((await send('/api/data',options)).status,405);
   assert.equal((await send('/api/shrinkage',options,'https://preview.invalid')).status,403);
   assert.equal(mock.mock.callCount(),1);
+});
+
+test('missing or invalid backend configuration fails closed without fetching',async t=>{
+  const mock=t.mock.method(globalThis,'fetch',async()=>new Response());
+  try {
+    for(const origin of ['', 'http://backend.invalid','https://user:pw@backend.invalid','https://backend.invalid/path','https://backend.invalid/?query=x','https://legacy.chatgpt.site','https://call-center-knowledge-base.vercel.app']){
+      process.env.HOTLINE_BACKEND_ORIGIN=origin;
+      assert.equal((await send('/')).status,503);
+    }
+    process.env.HOTLINE_BACKEND_ORIGIN=backend;
+    delete process.env.HOTLINE_GATEWAY_SECRET;
+    assert.equal((await send('/')).status,503);
+    assert.equal(mock.mock.callCount(),0);
+  } finally {
+    process.env.HOTLINE_BACKEND_ORIGIN=backend;
+    process.env.HOTLINE_GATEWAY_SECRET=gatewaySecret;
+  }
+});
+test('upstream HTML error is not served as the application',async t=>{
+  t.mock.method(globalThis,'fetch',async()=>new Response('<h1>Site not found</h1>',{status:404,headers:{'Content-Type':'text/html'}}));
+  const res=await send('/');
+  assert.equal(res.status,502);
+  assert.match(res.headers.get('content-type'),/application\/json/);
+  assert.doesNotMatch(await res.text(),/Site not found/);
 });
