@@ -47,3 +47,6 @@ secrets/
 *.zip
 .DS_Store
 Thumbs.db
+
+# Real Cloudflare bindings are configured locally.
+wrangler.toml
