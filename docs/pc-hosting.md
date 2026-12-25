@@ -1,0 +1,25 @@
+# Backend chạy trên PC, Vercel vẫn dùng online
+
+## Phạm vi
+Không triển khai Cloudflare hoặc ChatGPT Sites. Vercel chỉ làm gateway; Node.js 24 trên PC chạy Worker đã build, qua lớp tương thích SQLite, giữ nguyên nghiệp vụ. Dữ liệu Ticket trong tickets.sqlite; file và dữ liệu R2 trong objects.sqlite (BLOB + metadata). SQLite cục bộ không được tự đồng bộ lên GitHub hoặc cloud.
+
+## Chuẩn bị
+Clone GitHub, checkout fix/pc-hosted-backend; cài Node.js 24 bản chính thức. node build.mjs tạo dist/server/index.js. Chạy node --test scripts/gateway.test.mjs scripts/pc-gateway-guard.test.mjs scripts/pc-backend.test.mjs. Các bài kiểm thử nghiệp vụ và kiểm tra build trong SKILL.md vẫn bắt buộc.
+
+Không có tự động tạo storage production. Tạo test rỗng riêng bằng node scripts/init-pc-test.mjs .pc-test-data. Không chuyển traffic production sang test. Để production hoạt động phải phục hồi dữ liệu gốc, đối soát D1/R2 (D1 schema, ticket IDs/serial, toàn bộ R2 key/content/metadata/revision), giữ HOTLINE_SESSION_SECRET cũ để giữ quyền truy cập Ticket theo thiết bị, giữ verifier mật khẩu trong kho đối tượng. Nếu secret hoặc backup không thể xuất, dừng và thống nhất phương án với Owner. File import dựa trên bản export thực tế, chưa được viết khi chưa có định dạng backup. Không tự thay dữ liệu thật bằng seed hoặc database rỗng.
+
+## Vận hành PC
+Đặt hai database trong thư mục riêng chỉ user/service account được truy cập, ngoài sync folder và Git. Sử dụng ổ đĩa mã hóa, backup offline mã hóa; dừng service trước khi backup cả hai database cùng thời điểm (kèm WAL/SHM nếu có). Phục hồi thử trước cutover. Không copy nguyên DB đang được ghi bằng File Explorer.
+Tạo file .env.pc cục bộ (đã ignore), không commit và hạn chế quyền đọc:
+- HOTLINE_DATA_DIR: đường dẫn tuyệt đối đến thư mục dữ liệu đã kiểm tra.
+- HOTLINE_GATEWAY_SECRET: secret ngẫu nhiên mạnh, tối thiểu 32 ký tự, cùng giá trị với Vercel. Không dán secret vào chat/terminal log.
+- HOTLINE_SESSION_SECRET: giữ giá trị cũ.
+- HOTLINE_ADMIN_BOOTSTRAP: chỉ khi thực sự cần theo quy trình Owner.
+- HOTLINE_BACKEND_ORIGIN: HTTPS origin đã được cấp và kiểm tra (không path/query).
+- HOTLINE_DATA_READY: 1 chỉ sau khi dữ liệu và quyền đã được xác minh; 0 để không vận hành.
+- HOTLINE_PC_PORT: mặc định 8787.
+Khởi chạy: node --env-file=.env.pc pc/server.mjs. Server chỉ listen 127.0.0.1, từ chối trực tiếp mọi yêu cầu không có gateway secret, giữ kiểm tra role của app. Cần theo dõi, tự khởi động lại có kiểm soát, cập nhật hệ điều hành và Node, quản lý dung lượng, mất điện và sleep.
+
+## Kết nối Vercel online — cần hạ tầng được IT phê duyệt
+Dùng một reverse proxy/đường truyền HTTPS được doanh nghiệp phê duyệt, định tuyến tới 127.0.0.1:8787. Không mở SQLite, port backend, RDP hoặc file sharing ra Internet; không tự mở router port. Chỉ dùng endpoint bảo mật với kiểm tra secret, giới hạn truy cập, rate limit, TLS và log không chứa dữ liệu nhạy cảm. Không dùng tunnel công khai chung cho dữ liệu khách hàng. Địa chỉ HTTPS thực tế và chính sách mạng IT phải được xác nhận trước khi cài bất kỳ connector hoặc mở mạng. Cần kết nối Vercel đến endpoint này; nếu PC sleep/offline, website mất backend. Vercel Production env: HOTLINE_BACKEND_ORIGIN, HOTLINE_GATEWAY_SECRET. Preview không ghi production; không cấp kết nối live data cho preview public. Không merge main chỉ để thử.
+Dữ liệu lưu trên PC, nhưng request/response vẫn đi qua Vercel và đường truyền mạng; xác nhận chính sách dữ liệu nội bộ phù hợp. Native Node SQLite adapter thực hiện phần D1 và R2 được app hiện tại sử dụng, không phải bản sao toàn bộ Cloudflare API. Cần E2E với dữ liệu thử, phân quyền, upload/download, concurrency, giới hạn tài nguyên, backup/restore, restart, tải thực tế, và đối soát trước khi triển khai production. Không tự động chuyển phiên bản Cloudflare cũ.

@@ -1,7 +1,19 @@
-// Keep Cloudflare as the authority for rendered views, permissions and shared data.
+// The PC backend is the authority for rendered views, permissions and shared data.
+// Only a server-configured origin is allowed; never accept a target from the caller.
 // Never proxy the caller's host, Vercel cookies, authorization or identity headers.
-const upstream = 'https://nghiep-vu-hotline-vitadairy.thanhdoan-110901.chatgpt.site';
 const production = 'https://call-center-knowledge-base.vercel.app';
+function backendConfig() {
+  try {
+    const origin = new URL(process.env.HOTLINE_BACKEND_ORIGIN || '');
+    const secret = process.env.HOTLINE_GATEWAY_SECRET || '';
+    if (origin.protocol !== 'https:' || origin.username || origin.password ||
+        origin.pathname !== '/' || origin.search || origin.hash ||
+        origin.origin === production || origin.hostname === 'chatgpt.site' ||
+        origin.hostname.endsWith('.chatgpt.site') ||
+        secret.length < 32 || /[\r\n]/.test(secret)) return null;
+    return {origin:origin.origin, secret};
+  } catch { return null; }
+}
 const appCookie = /^__Host-(?:hotline_admin|ticket_device)(?:_embed)?=/;
 const inbound = ['accept','content-type','if-match','if-none-match','range','x-hotline-admin','x-ticket'];
 const outbound = ['content-type','content-disposition','content-range','accept-ranges',
@@ -10,7 +22,7 @@ const privateHeaders = {'Cache-Control':'private, no-store','Vercel-CDN-Cache-Co
   'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const error = (status,message) => Response.json({error:message},{status,headers:privateHeaders});
 
-function targetFor(url) {
+function targetFor(url, upstream) {
   // Vercel may expose the original path or the rewritten function path.
   let path = url.pathname;
   if (path === '/api/entry') {
@@ -30,7 +42,10 @@ function targetFor(url) {
 export default {
   async fetch(request) {
     const url = new URL(request.url);
-    const target = targetFor(url);
+    const config = backendConfig();
+    if (!config) return error(503,'Dịch vụ Hotline đang bảo trì. Vui lòng thử lại sau.');
+    const {origin:upstream, secret} = config;
+    const target = targetFor(url, upstream);
     if (!target) return error(404,'Không tìm thấy.');
     const {method,headers:src} = request;
     const read = method === 'GET' || method === 'HEAD';
@@ -43,7 +58,7 @@ export default {
       (src.has('sec-fetch-site') && src.get('sec-fetch-site') !== 'same-origin'))) {
       return error(403,'Nguồn yêu cầu không hợp lệ.');
     }
-    const headers = new Headers({'accept-encoding':'identity'});
+    const headers = new Headers({'accept-encoding':'identity','x-hotline-gateway':secret});
     for (const name of inbound) if (src.has(name)) headers.set(name,src.get(name));
     const cookies = (src.get('cookie') || '').split(';').map(c=>c.trim()).filter(c=>appCookie.test(c));
     if (cookies.length) headers.set('cookie',cookies.join('; '));
@@ -57,7 +72,7 @@ export default {
         signal:AbortSignal.any([request.signal,AbortSignal.timeout(85000)])
       });
       if ((result.status >= 300 && result.status < 400 && result.status !== 304) ||
-          (!page && result.headers.get('content-type')?.startsWith('text/html'))) {
+          ((!page || !result.ok) && result.headers.get('content-type')?.toLowerCase().startsWith('text/html'))) {
         await result.body?.cancel();
         return error(502,'Không thể kết nối dịch vụ Hotline.');
       }
