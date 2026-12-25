@@ -1,7 +1,7 @@
 // Keep Cloudflare as the authority for rendered views, permissions and shared data.
 // Never proxy the caller's host, Vercel cookies, authorization or identity headers.
 const upstream = 'https://vitadairy-call-center-workspace.navychip128.chatgpt.site';
-const production = 'https://call-center-knowledge-base.vercel.app';
+const production = 'https://call-center-knowledge-base-git-main-jay-9b25.vercel.app';
 const appCookie = /^__Host-(?:hotline_admin|ticket_device)(?:_embed)?=/;
 const inbound = ['accept','content-type','if-match','if-none-match','range','x-hotline-admin','x-ticket'];
 const outbound = ['content-type','content-disposition','content-range','accept-ranges',
@@ -35,15 +35,27 @@ export default {
     const {method,headers:src} = request;
     const read = method === 'GET' || method === 'HEAD';
     const page = !target.pathname.startsWith('/api/');
+    // Only the main branch alias is behind Vercel SSO. Keep the public domain
+    // outside the authenticated proxy, including for direct API requests.
+    if (url.origin !== production) {
+      if (!read || !page) return error(403,'Cần đăng nhập trên Vercel.');
+      const login = new URL(production);
+      login.pathname = target.pathname;
+      login.search = target.search;
+      return new Response(null,{status:307,headers:{...privateHeaders,location:login.href}});
+    }
+    const token = process.env.HOTLINE_SITE_TOKEN;
+    if (!token) return error(503,'Chưa cấu hình kết nối Hotline.');
     const deleteLeave = method === 'DELETE' && target.pathname === '/api/shrinkage';
     if (!read && (page || (!deleteLeave && !['POST','PUT'].includes(method)))) return error(405,'Phương thức không hợp lệ.');
     // Check the browser origin before translating it for the Worker's same-origin guard.
     // Preview deployments must not mutate live records.
-    if (!read && (url.origin !== production || src.get('origin') !== production ||
+    if (!read && (src.get('origin') !== production ||
       (src.has('sec-fetch-site') && src.get('sec-fetch-site') !== 'same-origin'))) {
       return error(403,'Nguồn yêu cầu không hợp lệ.');
     }
     const headers = new Headers({'accept-encoding':'identity'});
+    headers.set('OAI-Sites-Authorization','Bearer '+token);
     for (const name of inbound) if (src.has(name)) headers.set(name,src.get(name));
     const cookies = (src.get('cookie') || '').split(';').map(c=>c.trim()).filter(c=>appCookie.test(c));
     if (cookies.length) headers.set('cookie',cookies.join('; '));

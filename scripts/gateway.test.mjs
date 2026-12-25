@@ -2,13 +2,25 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import gateway from '../api/entry.mjs';
 
-const origin='https://call-center-knowledge-base.vercel.app';
+const origin='https://call-center-knowledge-base-git-main-jay-9b25.vercel.app';
+process.env.HOTLINE_SITE_TOKEN='test-only';
 const backend='https://vitadairy-call-center-workspace.navychip128.chatgpt.site';
 const send=(path,options={},site=origin)=>gateway.fetch(new Request(site+path,options));
+
+test('public alias forwards pages to SSO and denies direct API access',async t=>{
+  const mock=t.mock.method(globalThis,'fetch',()=>assert.fail('Unexpected backend call'));
+  const alias='https://call-center-knowledge-base.vercel.app';
+  const page=await send('/api/entry?__route=hotline&muc=sp',{},alias);
+  assert.equal(page.status,307);
+  assert.equal(page.headers.get('location'),origin+'/hotline?muc=sp');
+  assert.equal((await send('/api/data',{},alias)).status,403);
+  assert.equal(mock.mock.callCount(),0);
+});
 
 test('view and API paths, search, conditional requests, no proxy of platform credentials',async t=>{
   const mock=t.mock.method(globalThis,'fetch',async(target,init)=>{
     assert.equal(target.origin,backend);
+    assert.equal(init.headers.get('OAI-Sites-Authorization'),'Bearer test-only');
     assert.equal(init.redirect,'manual');
     assert.equal(init.headers.get('cookie'),'__Host-hotline_admin=example');
     for(const name of ['authorization','oai-authenticated-user-id','oai-authenticated-user-email','x-forwarded-host'])
