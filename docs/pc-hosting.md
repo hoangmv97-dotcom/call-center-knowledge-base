@@ -26,3 +26,6 @@ Dữ liệu lưu trên PC, nhưng request/response vẫn đi qua Vercel và đư
 
 ## Kiểm tra tích hợp trước cutover
 Sau khi build, chạy `node scripts/check-pc-live.mjs`: chạy Worker thực qua HTTP loopback và SQLite tạm, kiểm chứng Owner, Project, Ticket, tệp đính kèm, phân tách thiết bị và lưu bền sau restart. Không dùng dữ liệu thật hoặc kết nối Vercel. Sau đó đối chiếu toàn bộ test trong SKILL.md trên PC.
+
+## Baseline từ GitHub (không phải backup)
+Nếu Owner chọn khởi tạo riêng từ bản GitHub, sau khi build chạy `node scripts/init-pc-github.mjs <new-data-directory> --accept-github-baseline` (thư mục đích chưa tồn tại). Script lưu snapshot seed đã validate vào SQLite, kiểm tra đọc lại, tạo baseline-manifest.json ghi rõ các phần thiếu và chưa production-ready. Không ghi đè thư mục có sẵn, không đẩy database vào GitHub, không tự bật HOTLINE_DATA_READY. Bản main 2add50e chỉ có 6 bản ghi seed; lịch sử Ticket, Project, QA, lịch làm việc, file đính kèm, quyền/mật khẩu và dữ liệu backend cũ chưa được khôi phục. Chỉ cutover từ baseline khi Owner chấp nhận rõ việc bắt đầu lại các dữ liệu này, đặt xác thực mới an toàn và đã xác minh đường truyền HTTPS.
