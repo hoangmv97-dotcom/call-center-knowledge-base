@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import gateway from '../api/entry.mjs';
 
-const origin='https://call-center-knowledge-base-git-main-jay-9b25.vercel.app';
+const origin='https://callcenter-knowledgebase-vitadairy.vercel.app';
 process.env.HOTLINE_SITE_TOKEN='test-only';
 const backend='https://vitadairy-call-center-workspace.navychip128.chatgpt.site';
 const send=(path,options={},site=origin)=>gateway.fetch(new Request(site+path,options));

@@ -1,7 +1,7 @@
 // Keep Cloudflare as the authority for rendered views, permissions and shared data.
 // Never proxy the caller's host, Vercel cookies, authorization or identity headers.
 const upstream = 'https://vitadairy-call-center-workspace.navychip128.chatgpt.site';
-const production = 'https://call-center-knowledge-base-git-main-jay-9b25.vercel.app';
+const production = 'https://callcenter-knowledgebase-vitadairy.vercel.app';
 const appCookie = /^__Host-(?:hotline_admin|ticket_device)(?:_embed)?=/;
 const inbound = ['accept','content-type','if-match','if-none-match','range','x-hotline-admin','x-ticket'];
 const outbound = ['content-type','content-disposition','content-range','accept-ranges',
@@ -35,7 +35,7 @@ export default {
     const {method,headers:src} = request;
     const read = method === 'GET' || method === 'HEAD';
     const page = !target.pathname.startsWith('/api/');
-    // Only the main branch alias is behind Vercel SSO. Keep the public domain
+    // The dedicated deployment alias is behind Vercel SSO. Keep the public domain
     // outside the authenticated proxy, including for direct API requests.
     if (url.origin !== production) {
       if (!read || !page) return error(403,'Cần đăng nhập trên Vercel.');
