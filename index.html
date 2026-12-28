@@ -478,9 +478,6 @@ html[data-mode=dark] .prefs-dialog{
 .module-header .cnt{margin:.25rem .12rem}
 .results-layout,.hub-hero:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:.6rem}
 .results-layout{margin-block:.28rem;flex-wrap:wrap}
-.results-layout .cnt{display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
-.all-products{background:var(--tint);border:1px solid var(--bd);color:var(--ac);border-radius:.55rem;padding:.35rem .7rem;font:inherit;cursor:pointer}
-.all-products:hover{border-color:var(--ac)}
 .layout-picker{display:flex;align-items:center;flex:none;gap:.14rem;border:1px solid var(--bd);border-radius:.72rem;padding:.14rem;background:var(--card)}
 .layout-picker .record-action{width:2rem;height:2rem;border:0;border-radius:.54rem;background:transparent;color:var(--mut);box-shadow:none}
 .layout-picker .record-action:hover{background:var(--tint);color:var(--ac)}
@@ -876,6 +873,7 @@ button.icon-tool[type=button]{
   transition:background .15s,border-color .15s
 }
 button.icon-tool[type=button].moreResults:not([hidden]){display:flex;margin:.4rem auto .7rem;border-radius:50%;background:var(--tint)}
+#list > .moreResults{grid-column:1/-1}
 button.icon-tool[type=button].moreResults:hover{border-color:currentColor}
 button.icon-tool[type=button].moreResults[hidden]{display:none}
 button.icon-tool[type=button].remove{
@@ -2125,7 +2123,7 @@ if(hubRoute){
   return;
 }
 var DATA=validateDataset(JSON.parse(document.getElementById('data').textContent));
-var canEdit=false,q='',cat='',lim=30,tab=outboundWorkspace?'outbound':'nv',assets=null;
+var canEdit=false,q='',cat='',resultPages=1,tab=outboundWorkspace?'outbound':'nv',assets=null;
 const legacyHints=[['nv','Nghiệp vụ Hotline','Nhập từ khóa nghiệp vụ (quy trình, mã lỗi, SLA, email mẫu…)','Quy trình, SLA, mã lỗi, mẫu trả lời Zalo/Email, khiếu nại'],['sp','Giá sản phẩm','Nhập tên sản phẩm hoặc mã SP để xem giá…','Giá bán cuối (đã gồm VAT) theo tên hoặc mã sản phẩm'],['pha','Cách pha','Nhập tên sản phẩm, nhãn hàng hoặc độ tuổi bé…','Hướng dẫn pha theo nhãn hàng và độ tuổi'],['bt','Bảng Trải Sản Phẩm','Nhập tên ảnh để tìm…','Thư mục ảnh bảng trải sản phẩm'],['gt','Tra cứu Sales GT','Nhập tên, tỉnh, khu vực, chức danh (GSBH, ASM, RSM…)','Tìm GSBH, ASM, RSM theo tên hoặc tỉnh phụ trách']];
 function inTab(it){return (it.tab||'nv')===tab;}
 function parentTabs(data){
@@ -2345,7 +2343,7 @@ function refresh() {
   visibleTabs.clear();
   for(const [id] of TABS)visibleTabs.add(id);
   if(!visibleTabs.has(tab)){
-    tab=TABS[0]?.[0]||'';q='';cat='';lim=30;
+    tab=TABS[0]?.[0]||'';q='';cat='';resultPages=1;
     document.getElementById('q').value='';
   }
   document.getElementById('q').placeholder=ui(TABS.find(t=>t[0]===tab)?.[2])||ui('Tìm kiếm nghiệp vụ…');
@@ -4453,7 +4451,10 @@ function drawList(){
   }
   const subcategorySelected=cat&&moduleSubcategories(tab).includes(cat);
   var res=search(),tot=searchPool().filter(item=>!subcategorySelected||item.cat===cat).length,box=document.getElementById('list');box.textContent='';
-  document.getElementById('cnt').textContent=res.length+' / '+tot+ui(' kết quả');
+  const pageSize=tab==='sp'?10:30;
+  const visibleLimit=resultPages*pageSize;
+  const count=tab==='sp'?Math.min(res.length,visibleLimit)+' / '+res.length:res.length+' / '+tot;
+  document.getElementById('cnt').textContent=count+ui(' kết quả');
   const words=norm(q).trim().split(/\s+/).filter(Boolean);
   const parentHits=words.length&&!cat?TABS.filter(([id,name,,description])=>(searchEverywhere||id===tab)&&words.every(word=>norm([name,description,moduleText(id,name),moduleText(id,description,'d')].join(' ')).includes(word))):[];
   for(const [id,name,,description] of parentHits){
@@ -4465,14 +4466,6 @@ function drawList(){
   }
   if(parentHits.length)document.getElementById('cnt').textContent+=' · '+parentHits.length+ui(' trường lớn');
   if(!res.length&&!parentHits.length)box.appendChild(h('p',{class:'mut',text:(tab==='bt'&&!tot)?ui('Chưa có tệp nào trong thư mục này.'):ui('Không tìm thấy. Thử từ khóa ngắn hơn hoặc bỏ dấu.')}));
-  if(tab==='sp'){
-    const total=DATA.items.filter(inTab).length;
-    const allProducts=h('button',{type:'button',class:'all-products',
-      text:ui('Tất cả sản phẩm')+' ('+total+')',
-      onclick:()=>selectModuleCategory('sp','')});
-    document.getElementById('cnt').prepend(allProducts);
-  }
-  const visibleLimit=tab==='sp'&&!(searchEverywhere&&q.trim())?res.length:lim;
   for(const {it} of res.slice(0,visibleLimit)){
     const title=h('button',{type:'button',class:'record-title',text:it.title,
       'aria-haspopup':'dialog',title:ui('Mở chi tiết nghiệp vụ'),onclick:()=>recordPanel(it,false)});
@@ -4493,7 +4486,7 @@ function drawList(){
     };
     box.append(card);
   }
-  if(res.length>visibleLimit)box.append(moreResults(res.length-visibleLimit,()=>{lim+=30;drawList();}));
+  if(res.length>visibleLimit)box.append(moreResults(res.length-visibleLimit,()=>{resultPages++;drawList();}));
 }
 function openBulkDelete(){
   const manager=modal(ui('Xóa hàng loạt'));
@@ -4595,7 +4588,7 @@ function selectTab(id,focusSearch=true,filters=null){
   tab=id;
   expandedModule=(moduleSubcategories(id).length||(id==='nv'&&hotlineScripts().length))?id:'';
   const saved=filters??tabFilters.get(tab);
-  q=saved?.q||'';cat=saved?.cat||'';lim=30;
+  q=saved?.q||'';cat=saved?.cat||'';resultPages=1;
   const input=document.getElementById('q');
   input.value=q;input.placeholder=ui(target[2]);
   resetModuleScroll();
@@ -5651,9 +5644,9 @@ root.appendChild(h('div',{class:'app'},[
     ])
   ])
 ]));
-document.getElementById('q').addEventListener('input',function(e){q=e.target.value;lim=30;if(searchEverywhere){if(!cats().includes(cat))cat='';drawCats();}resetModuleScroll();drawList();});
-document.getElementById('search-all').onchange=e=>{searchEverywhere=e.target.checked;cat='';lim=30;resetModuleScroll();drawCats();drawList();};
-document.getElementById('cat').addEventListener('change',function(e){cat=e.target.value;lim=30;resetModuleScroll();if(expandedModule===tab)drawTabs();drawList();});
+document.getElementById('q').addEventListener('input',function(e){q=e.target.value;resultPages=1;if(searchEverywhere){if(!cats().includes(cat))cat='';drawCats();}resetModuleScroll();drawList();});
+document.getElementById('search-all').onchange=e=>{searchEverywhere=e.target.checked;cat='';resultPages=1;resetModuleScroll();drawCats();drawList();};
+document.getElementById('cat').addEventListener('change',function(e){cat=e.target.value;resultPages=1;resetModuleScroll();if(expandedModule===tab)drawTabs();drawList();});
 document.getElementById('q').placeholder=TABS[0]?.[2]||ui('Tìm kiếm nghiệp vụ…');
 root.append(h('div',{id:'notice',role:'status','aria-live':'polite'}));
 const originalLabels={"tabs":{"nv":{"l":"Nghiệp vụ Hotline","d":"Quy Trình, SLA, Mã lỗi, Templates Email..."},"sp":{"l":"Giá Sản Phẩm","d":"Tra cứu giá bán theo tên hoặc mã sản phẩm"},"pha":{"l":"Công Thức Pha Sữa","d":"Hướng dẫn pha theo sản phẩm"},"bt":{"l":"Bảng Trải Sản Phẩm","d":"Thư viện ảnh bảng trải sản phẩm"},"gt":{"l":"Thông Tin Sales Phụ Trách","d":"Tra cứu người phụ trách theo tên, chức danh hoặc địa bàn"}}};
